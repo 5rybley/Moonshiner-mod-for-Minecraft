@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.samogon.block.FireboxBlock;
 import ru.samogon.block.FireboxBlockEntity;
+import ru.samogon.block.HeatPipeBlock;
 import ru.samogon.registry.ModBlocks;
 
 /** Reads the local climate and the heat source below a machine. */
@@ -62,7 +63,7 @@ public final class Environment {
 
     /** Heat carried by a pipe or valve at {@code pos}; 0 for anything else. */
     private static double pipeHeat(Level level, BlockPos pos) {
-        return 0;
+        return HeatPipeBlock.pipeHeat(level, pos);
     }
 
     public static boolean isHeatSource(BlockState state) {

@@ -27,6 +27,9 @@ import ru.samogon.block.CondenserBlockEntity;
 import ru.samogon.block.FireboxBlock;
 import ru.samogon.block.FireboxBlockEntity;
 import ru.samogon.block.GrapeVineBlock;
+import ru.samogon.block.HeatPipeBlock;
+import ru.samogon.block.HeatPipeBlockEntity;
+import ru.samogon.block.HeatValveBlock;
 import ru.samogon.block.HopsCropBlock;
 import ru.samogon.block.PlacedDrinkBlock;
 import ru.samogon.block.PlacedDrinkBlockEntity;
@@ -118,6 +121,22 @@ public final class ModBlocks {
                     .strength(2.5f).sound(SoundType.STONE)));
     public static final DeferredItem<Item> FIREBOX_BRICK_ITEM = BLOCK_ITEMS.register("firebox_brick",
             () -> new BlockItem(FIREBOX_BRICK.get(), new Item.Properties()));
+    /**
+     * A length of heat pipe. It carries the firebox heat to machines and branches
+     * freely, so one fire can feed a whole row of vessels.
+     */
+    public static final DeferredBlock<Block> HEAT_PIPE = BLOCKS.register("heat_pipe",
+            () -> new HeatPipeBlock());
+    public static final DeferredItem<Item> HEAT_PIPE_ITEM = BLOCK_ITEMS.register("heat_pipe",
+            () -> new BlockItem(HEAT_PIPE.get(), new Item.Properties()));
+    /**
+     * A valve set into a heat run: five positions from shut to wide open that
+     * throttle how much heat reaches the pipes behind it.
+     */
+    public static final DeferredBlock<Block> HEAT_VALVE = BLOCKS.register("heat_valve",
+            () -> new HeatValveBlock());
+    public static final DeferredItem<Item> HEAT_VALVE_ITEM = BLOCK_ITEMS.register("heat_valve",
+            () -> new BlockItem(HEAT_VALVE.get(), new Item.Properties()));
     /**
      * The hop crop. It deliberately has no block item: seeds plant it, and
      * both the seeds and the harvested hops are ordinary items.
@@ -216,6 +235,9 @@ public final class ModBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FireboxBlockEntity>> FIREBOX_ENTITY =
             BLOCK_ENTITIES.register("firebox", () -> BlockEntityType.Builder.of(
                     FireboxBlockEntity::new, FIREBOX.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HeatPipeBlockEntity>> HEAT_PIPE_ENTITY =
+            BLOCK_ENTITIES.register("heat_pipe", () -> BlockEntityType.Builder.of(
+                    HeatPipeBlockEntity::new, HEAT_PIPE.get(), HEAT_VALVE.get()).build(null));
 
     private static DeferredBlock<Block> machine(String id, ProcessBlock.Kind kind) {
         DeferredBlock<Block> block = BLOCKS.register(id, () -> new ProcessBlock(machineProperties(), kind));
