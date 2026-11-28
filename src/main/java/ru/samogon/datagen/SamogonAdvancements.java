@@ -4,10 +4,13 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.critereon.BlockPredicate;
 import net.minecraft.advancements.critereon.ConsumeItemTrigger;
 import net.minecraft.advancements.critereon.EffectsChangedTrigger;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
+import net.minecraft.advancements.critereon.LocationPredicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.MobEffectsPredicate;
 import net.minecraft.advancements.critereon.PlayerTrigger;
@@ -198,6 +201,35 @@ public final class SamogonAdvancements implements AdvancementProvider.Advancemen
                 new ItemStack(ModItems.BESOM.get()), "first_besom", AdvancementType.TASK,
                 true, true, false,
                 "got_item", items(ModItems.BESOM.get()));
+
+        // === FIRE AND TIME ===
+        AdvancementHolder firebox = save(saver, existingFileHelper, "first_firebox", root,
+                new ItemStack(ModBlocks.FIREBOX_ITEM.get()), "first_firebox", AdvancementType.TASK,
+                true, true, false,
+                "got_item", items(ModBlocks.FIREBOX_ITEM.get()));
+
+        save(saver, existingFileHelper, "dress_the_shell", firebox,
+                new ItemStack(ModBlocks.FIREBOX_BRICK_ITEM.get()), "dress_the_shell", AdvancementType.GOAL,
+                true, true, false,
+                "shell", ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
+                        LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block()
+                                .of(ModBlocks.FIREBOX.get())),
+                        ItemPredicate.Builder.item().of(ModBlocks.FIREBOX_BRICK_ITEM.get())));
+
+        AdvancementHolder pipes = save(saver, existingFileHelper, "plumb_the_heat", firebox,
+                new ItemStack(ModBlocks.HEAT_PIPE_ITEM.get()), "plumb_the_heat", AdvancementType.TASK,
+                true, true, false,
+                "got_item", items(ModBlocks.HEAT_PIPE_ITEM.get()));
+
+        save(saver, existingFileHelper, "hold_the_damper", pipes,
+                new ItemStack(ModBlocks.HEAT_VALVE_ITEM.get()), "hold_the_damper", AdvancementType.TASK,
+                true, true, false,
+                "got_item", items(ModBlocks.HEAT_VALVE_ITEM.get()));
+
+        save(saver, existingFileHelper, "fan_the_flame", pipes,
+                new ItemStack(ModItems.BELLOWS.get()), "fan_the_flame", AdvancementType.TASK,
+                true, true, false,
+                "got_item", items(ModItems.BELLOWS.get()));
     }
 
     private static AdvancementHolder saveRoot(Consumer<AdvancementHolder> saver, ExistingFileHelper helper) {

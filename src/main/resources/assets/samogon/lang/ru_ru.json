@@ -1344,6 +1344,16 @@
   "advancement.samogon.banya_glow.description": "Проведите минуту в горячей бане и выйдите",
   "advancement.samogon.first_besom.title": "С лёгким паром",
   "advancement.samogon.first_besom.description": "Возьмите берёзовый веник",
+  "advancement.samogon.first_firebox.title": "Огонь и время",
+  "advancement.samogon.first_firebox.description": "Поставьте топку и научитесь держать заслонку",
+  "advancement.samogon.dress_the_shell.title": "В стенах огня",
+  "advancement.samogon.dress_the_shell.description": "Обложите топку семью топочными кирпичами — соберите большую печь",
+  "advancement.samogon.plumb_the_heat.title": "Водопроводчик",
+  "advancement.samogon.plumb_the_heat.description": "Возьмите отрезок тепловой трубы",
+  "advancement.samogon.hold_the_damper.title": "Дроссель",
+  "advancement.samogon.hold_the_damper.description": "Возьмите тепловой клапан, чтобы перекрыть тягу",
+  "advancement.samogon.fan_the_flame.title": "Мехами да огонь",
+  "advancement.samogon.fan_the_flame.description": "Возьмите мехи и раздуйте огонь",
   "advancement.samogon.first_vessel.title": "Не из горла",
   "advancement.samogon.first_vessel.description": "Наполните чарку или стопку"
 }

@@ -109,6 +109,28 @@ public final class FireboxBlock extends Block implements EntityBlock {
     }
 
     /**
+     * Re-checks every firebox that could share a 2x2x2 cube with {@code pos}.
+     * A firebrick calls this when it is placed or broken, because the last brick
+     * of the shell is normally a corner the firebox does not touch directly.
+     */
+    public static void refreshAround(Level level, BlockPos pos) {
+        if (level.isClientSide) {
+            return;
+        }
+        for (int dx = -1; dx <= 0; dx++) {
+            for (int dy = -1; dy <= 0; dy++) {
+                for (int dz = -1; dz <= 0; dz++) {
+                    BlockPos at = pos.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(at);
+                    if (state.getBlock() instanceof FireboxBlock firebox) {
+                        firebox.updateFormed(level, at, state);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * The min corner of a complete shell around {@code pos}, or null when the
      * firebox stands alone. The firebox may sit at any of the eight corners.
      */

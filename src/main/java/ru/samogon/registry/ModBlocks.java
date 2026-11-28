@@ -26,6 +26,7 @@ import ru.samogon.block.CondenserBlock;
 import ru.samogon.block.CondenserBlockEntity;
 import ru.samogon.block.FireboxBlock;
 import ru.samogon.block.FireboxBlockEntity;
+import ru.samogon.block.FireboxBrickBlock;
 import ru.samogon.block.GrapeVineBlock;
 import ru.samogon.block.HeatPipeBlock;
 import ru.samogon.block.HeatPipeBlockEntity;
@@ -117,8 +118,7 @@ public final class ModBlocks {
      * into the large furnace. A plain block with no block entity of its own.
      */
     public static final DeferredBlock<Block> FIREBOX_BRICK = BLOCKS.register("firebox_brick",
-            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICKS)
-                    .strength(2.5f).sound(SoundType.STONE)));
+            () -> new FireboxBrickBlock());
     public static final DeferredItem<Item> FIREBOX_BRICK_ITEM = BLOCK_ITEMS.register("firebox_brick",
             () -> new BlockItem(FIREBOX_BRICK.get(), new Item.Properties()));
     /**

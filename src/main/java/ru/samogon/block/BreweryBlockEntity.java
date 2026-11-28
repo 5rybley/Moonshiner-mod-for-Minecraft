@@ -31,6 +31,7 @@ import ru.samogon.process.BreweryData;
 import ru.samogon.process.Brewing;
 import ru.samogon.process.Environment;
 import ru.samogon.process.Heat;
+import ru.samogon.process.HeatWatch;
 import ru.samogon.process.Simulation.Batch;
 import ru.samogon.registry.ModBlocks;
 import ru.samogon.registry.ModItems;
@@ -119,6 +120,8 @@ public final class BreweryBlockEntity extends BlockEntity {
     private double ambient = 20;
     /** Grain chosen for the current mash. */
     private String mashGrain = Brewing.DEFAULT_GRAIN;
+    /** Follows the fire through a boil so a scorched kettle costs quality. */
+    private final HeatWatch boilHeat = new HeatWatch();
 
     public BreweryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.BREWERY_ENTITY.get(), pos, state);
@@ -248,6 +251,7 @@ public final class BreweryBlockEntity extends BlockEntity {
         running = true;
         progress = 0;
         duration = SamogonConfig.machineTicks(ticks);
+        boilHeat.reset();
         setChanged();
         burst(ParticleTypes.CAMPFIRE_COSY_SMOKE, 6, 0.4, 0.01);
         if (level != null) {
@@ -263,7 +267,8 @@ public final class BreweryBlockEntity extends BlockEntity {
                 if (progress >= duration) completeMash();
             }
             case 1 -> {
-                if (!Heat.working(Environment.machineHeat(level, worldPosition))) {
+                double heat = Environment.machineHeat(level, worldPosition);
+                if (!Heat.working(heat)) {
                     // The fire went out mid-boil. Stop the run instead of
                     // leaving running=true forever: otherwise the tab cannot be
                     // switched and the vessel cannot be bottled, and the only
@@ -275,6 +280,8 @@ public final class BreweryBlockEntity extends BlockEntity {
                     finishRun();
                     return;
                 }
+                boilHeat.sample(heat);
+                soot(heat);
                 progress++;
                 if (progress >= duration) completeBoil();
             }
@@ -300,11 +307,33 @@ public final class BreweryBlockEntity extends BlockEntity {
             reset();
             return;
         }
-        brew = Brewing.boil(brew);
+        // The quality the fire earned is applied before the boil itself, so the
+        // hop work builds on top of a clean or a scorched wort.
+        int heatScore = boilHeat.score();
+        brew = Brewing.boil(brew.withQualityDelta(heatScore));
+        if (heatScore < 0) {
+            burst(ParticleTypes.ASH, 10, 0.3, 0.02);
+            level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH,
+                    SoundSource.BLOCKS, 0.6f, 0.7f);
+        }
         finishRun();
         burst(ParticleTypes.SMOKE, 16, 0.3, 0.02);
         level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW,
                 SoundSource.BLOCKS, 0.6f, 1.15f);
+    }
+
+    /** Soot and a hiss while the boil is being left at full flame. */
+    private void soot(double heat) {
+        if (!Heat.scorching(heat) || level == null) {
+            return;
+        }
+        if (level.getRandom().nextInt(12) == 0) {
+            burst(ParticleTypes.ASH, 2, 0.25, 0.01);
+        }
+        if (level.getRandom().nextInt(60) == 0) {
+            level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH,
+                    SoundSource.BLOCKS, 0.25f, 0.6f);
+        }
     }
 
     private void completeKvassWort() {
@@ -319,6 +348,7 @@ public final class BreweryBlockEntity extends BlockEntity {
         running = false;
         progress = 0;
         duration = 0;
+        boilHeat.reset();
         setChanged();
     }
 
@@ -326,6 +356,7 @@ public final class BreweryBlockEntity extends BlockEntity {
         running = false;
         progress = 0;
         duration = 0;
+        boilHeat.reset();
         setChanged();
     }
 
@@ -531,6 +562,7 @@ public final class BreweryBlockEntity extends BlockEntity {
         tag.putDouble("Temperature", temperature);
         tag.putDouble("Ambient", ambient);
         tag.putString("MashGrain", mashGrain);
+        tag.putIntArray("BoilHeat", boilHeat.save());
         ContainerHelper.saveAllItems(tag, inventory.getItems(), registries);
         if (brew != null) tag.put("Brew", BatchNbt.save(brew));
     }
@@ -548,6 +580,10 @@ public final class BreweryBlockEntity extends BlockEntity {
         temperature = tag.contains("Temperature") ? tag.getDouble("Temperature") : 20;
         ambient = tag.contains("Ambient") ? tag.getDouble("Ambient") : 20;
         mashGrain = tag.contains("MashGrain") ? tag.getString("MashGrain") : Brewing.DEFAULT_GRAIN;
+        int[] boil = tag.getIntArray("BoilHeat");
+        if (boil.length == 3) {
+            boilHeat.load(boil[0], boil[1], boil[2]);
+        }
         NonNullList<ItemStack> items = inventory.getItems();
         for (int slot = 0; slot < items.size(); slot++) items.set(slot, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);

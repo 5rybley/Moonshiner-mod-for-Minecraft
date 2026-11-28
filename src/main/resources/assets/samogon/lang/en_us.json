@@ -1344,6 +1344,16 @@
   "advancement.samogon.banya_glow.description": "Spend a minute in a hot banya and step out",
   "advancement.samogon.first_besom.title": "Light Steam",
   "advancement.samogon.first_besom.description": "Take a birch besom",
+  "advancement.samogon.first_firebox.title": "Fire and Time",
+  "advancement.samogon.first_firebox.description": "Build a firebox and learn to hold the damper",
+  "advancement.samogon.dress_the_shell.title": "Walled in Fire",
+  "advancement.samogon.dress_the_shell.description": "Wrap a firebox in seven firebricks to form the large furnace",
+  "advancement.samogon.plumb_the_heat.title": "Plumber",
+  "advancement.samogon.plumb_the_heat.description": "Take a length of heat pipe",
+  "advancement.samogon.hold_the_damper.title": "Throttle",
+  "advancement.samogon.hold_the_damper.description": "Take a heat valve to cut the draught",
+  "advancement.samogon.fan_the_flame.title": "Bellows Boy",
+  "advancement.samogon.fan_the_flame.description": "Take the bellows and fan a fire"
   "advancement.samogon.first_vessel.title": "Not From the Bottle",
   "advancement.samogon.first_vessel.description": "Fill a cup or a shot glass"
 }

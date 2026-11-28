@@ -54,9 +54,14 @@ public final class Environment {
      * valve touching it on any side.
      */
     public static double machineHeat(Level level, BlockPos machinePos) {
-        double heat = heatStrength(level, machinePos.below());
+        return Math.max(heatStrength(level, machinePos.below()), pipeHeatAround(level, machinePos));
+    }
+
+    /** Heat from any pipe or valve touching {@code pos}; 0 when it is not plumbed in. */
+    public static double pipeHeatAround(Level level, BlockPos pos) {
+        double heat = 0;
         for (Direction side : Direction.values()) {
-            heat = Math.max(heat, pipeHeat(level, machinePos.relative(side)));
+            heat = Math.max(heat, pipeHeat(level, pos.relative(side)));
         }
         return heat;
     }
