@@ -40,6 +40,7 @@ import ru.samogon.process.BlendCatalog;
 import ru.samogon.process.Brewing;
 import ru.samogon.process.Environment;
 import ru.samogon.process.GrapeVariety;
+import ru.samogon.process.Heat;
 import ru.samogon.process.MachineData;
 import ru.samogon.process.Quality;
 import ru.samogon.process.Simulation;
@@ -132,7 +133,7 @@ public final class ProcessBlockEntity extends BlockEntity {
                 case MachineData.READY -> isReady() ? 1 : 0;
                 case MachineData.TEMPERATURE -> (int) Math.round(temperature * 10.0);
                 case MachineData.AMBIENT -> (int) Math.round(ambient * 10.0);
-                case MachineData.HEAT -> (int) Math.round(Environment.heatStrength(level, worldPosition.below()) * 100);
+                case MachineData.HEAT -> (int) Math.round(Environment.machineHeat(level, worldPosition) * 100);
                 case MachineData.COOLANT_MINUTES -> (int) Math.round(coolant / 360.0);
                 case MachineData.BATCH_VOLUME -> b == null ? 0 : (int) Math.round(b.volume());
                 case MachineData.BATCH_ABV -> b == null ? 0 : (int) Math.round(b.abv() * 10.0);
@@ -1310,7 +1311,7 @@ public final class ProcessBlockEntity extends BlockEntity {
 
     private void tickMashing() {
         if (stage != 3) return;
-        if (Environment.heatStrength(level, worldPosition.below()) <= 0) {
+        if (!Heat.working(Environment.machineHeat(level, worldPosition))) {
             active = false;
             return;
         }
@@ -1383,8 +1384,8 @@ public final class ProcessBlockEntity extends BlockEntity {
             return;
         }
         if (tickCounter % 20 != 0) return;
-        double heat = Environment.heatStrength(level, worldPosition.below());
-        boolean heated = heat > 0;
+        double heat = Environment.machineHeat(level, worldPosition);
+        boolean heated = Heat.working(heat);
         boolean cooled = coolant > 0;
         temperature = still.temperature();
         if (!still.finished()) {
@@ -1435,7 +1436,7 @@ public final class ProcessBlockEntity extends BlockEntity {
                 return;
             }
             settle++;
-            if (Environment.heatStrength(level, worldPosition.below()) > 0 && settle > 60) {
+            if (Heat.working(Environment.machineHeat(level, worldPosition)) && settle > 60) {
                 stage = 3;
                 progress = 0;
                 // This was missing: a freshly loaded rectifier had duration 0
@@ -1459,7 +1460,7 @@ public final class ProcessBlockEntity extends BlockEntity {
         // Old saves could contain a stage-3 rectifier with duration 0. Give
         // that run a full duration instead of completing it instantly.
         if (duration <= 0) duration = ticks(RECTIFY_TICKS);
-        if (Environment.heatStrength(level, worldPosition.below()) <= 0) {
+        if (!Heat.working(Environment.machineHeat(level, worldPosition))) {
             active = false;
             return;
         }
@@ -1707,7 +1708,7 @@ public final class ProcessBlockEntity extends BlockEntity {
 
     private void updateTemperature() {
         if (kind() == ProcessBlock.Kind.DISTILLER && still != null) return;
-        double heat = Environment.heatStrength(level, worldPosition.below());
+        double heat = Environment.machineHeat(level, worldPosition);
         double target;
         double rate;
         if (heat > 0) {
@@ -2606,7 +2607,7 @@ public final class ProcessBlockEntity extends BlockEntity {
     // === HELPERS ===
 
     private void reportTemperature(Player player) {
-        double heat = Environment.heatStrength(level, worldPosition.below());
+        double heat = Environment.machineHeat(level, worldPosition);
         player.displayClientMessage(Component.translatable("message.samogon.thermometer",
                 f(temperature), f(ambient), f(heat * 100)), false);
         if (still != null) {

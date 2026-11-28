@@ -1,11 +1,16 @@
 package ru.samogon.process;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import ru.samogon.block.FireboxBlock;
+import ru.samogon.block.FireboxBlockEntity;
+import ru.samogon.block.HeatPipeBlock;
+import ru.samogon.registry.ModBlocks;
 
 /** Reads the local climate and the heat source below a machine. */
 public final class Environment {
@@ -31,6 +36,9 @@ public final class Environment {
     /** Strength of a heat source directly below a pot, mash tun or column. */
     public static double heatStrength(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
+        if (state.is(ModBlocks.FIREBOX.get())) {
+            return level.getBlockEntity(pos) instanceof FireboxBlockEntity firebox ? firebox.heat() : 0;
+        }
         if (isLitCampfire(state)) return state.is(Blocks.SOUL_CAMPFIRE) ? 0.95 : 0.85;
         if (state.is(Blocks.FIRE)) return 1.0;
         if (state.is(Blocks.SOUL_FIRE)) return 1.1;
@@ -40,9 +48,29 @@ public final class Environment {
         return 0;
     }
 
+    /**
+     * Heat a machine actually receives. That is the old rule - a fire directly
+     * below it - plus, once the heat network exists, the warmth of any pipe or
+     * valve touching it on any side.
+     */
+    public static double machineHeat(Level level, BlockPos machinePos) {
+        double heat = heatStrength(level, machinePos.below());
+        for (Direction side : Direction.values()) {
+            heat = Math.max(heat, pipeHeat(level, machinePos.relative(side)));
+        }
+        return heat;
+    }
+
+    /** Heat carried by a pipe or valve at {@code pos}; 0 for anything else. */
+    private static double pipeHeat(Level level, BlockPos pos) {
+        return HeatPipeBlock.pipeHeat(level, pos);
+    }
+
     public static boolean isHeatSource(BlockState state) {
         return isLitCampfire(state) || isLitFurnace(state) || state.is(Blocks.FIRE)
-                || state.is(Blocks.SOUL_FIRE) || state.is(Blocks.LAVA) || state.is(Blocks.MAGMA_BLOCK);
+                || state.is(Blocks.SOUL_FIRE) || state.is(Blocks.LAVA) || state.is(Blocks.MAGMA_BLOCK)
+                || (state.is(ModBlocks.FIREBOX.get())
+                && state.hasProperty(FireboxBlock.LIT) && state.getValue(FireboxBlock.LIT));
     }
 
     private static boolean isLitCampfire(BlockState state) {

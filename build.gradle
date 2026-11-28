@@ -135,9 +135,19 @@ tasks.register('verifyAromas', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'ru.samogon.process.AromaTest'
 }
+tasks.register('verifyHeat', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.samogon.process.HeatTest'
+}
+tasks.register('verifyHeatNetwork', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'ru.samogon.process.HeatNetworkTest'
+}
 tasks.register('verifyAssets', Exec) {
     workingDir projectDir
     commandLine javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }.get().executablePath.asFile,
             'tools/VerifyAssets.java'
 }
-tasks.named('check') { dependsOn 'verifySimulation', 'verifyChains', 'verifyTypes', 'verifyAromas', 'verifyAssets' }
+tasks.named('check') { dependsOn 'verifySimulation', 'verifyChains', 'verifyTypes', 'verifyAromas', 'verifyHeat', 'verifyHeatNetwork', 'verifyAssets' }

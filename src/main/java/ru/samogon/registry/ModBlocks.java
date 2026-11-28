@@ -23,7 +23,12 @@ import ru.samogon.block.BreweryBlock;
 import ru.samogon.block.BreweryBlockEntity;
 import ru.samogon.block.CondenserBlock;
 import ru.samogon.block.CondenserBlockEntity;
+import ru.samogon.block.FireboxBlock;
+import ru.samogon.block.FireboxBlockEntity;
 import ru.samogon.block.GrapeVineBlock;
+import ru.samogon.block.HeatPipeBlock;
+import ru.samogon.block.HeatPipeBlockEntity;
+import ru.samogon.block.HeatValveBlock;
 import ru.samogon.block.HopsCropBlock;
 import ru.samogon.block.PlacedDrinkBlock;
 import ru.samogon.block.PlacedDrinkBlockEntity;
@@ -98,6 +103,41 @@ public final class ModBlocks {
                     .strength(2.5f).sound(SoundType.STONE).noOcclusion()));
     public static final RegistryObject<Item> BANYA_STOVE_ITEM = BLOCK_ITEMS.register("banya_stove",
             () -> new BlockItem(BANYA_STOVE.get(), new Item.Properties()));
+    /**
+     * The firebox: the mod's controllable heat source. Standing alone it is the
+     * small furnace; a 2x2x2 shell of {@link #FIREBOX_BRICK} firebricks turns it
+     * into the large one (later phase). It feeds the machines directly and, once
+     * the pipes exist, the heat network.
+     */
+    public static final RegistryObject<Block> FIREBOX = BLOCKS.register("firebox",
+            () -> new FireboxBlock());
+    public static final RegistryObject<Item> FIREBOX_ITEM = BLOCK_ITEMS.register("firebox",
+            () -> new BlockItem(FIREBOX.get(), new Item.Properties()));
+    /**
+     * A firebrick. Placed as a 2x2x2 shell around a {@link #FIREBOX} it turns it
+     * into the large furnace. A plain block with no block entity of its own.
+     */
+    public static final RegistryObject<Block> FIREBOX_BRICK = BLOCKS.register("firebox_brick",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICKS)
+                    .strength(2.5f).sound(SoundType.STONE)));
+    public static final RegistryObject<Item> FIREBOX_BRICK_ITEM = BLOCK_ITEMS.register("firebox_brick",
+            () -> new BlockItem(FIREBOX_BRICK.get(), new Item.Properties()));
+    /**
+     * A length of heat pipe. It carries the firebox heat to machines and branches
+     * freely, so one fire can feed a whole row of vessels.
+     */
+    public static final RegistryObject<Block> HEAT_PIPE = BLOCKS.register("heat_pipe",
+            () -> new HeatPipeBlock());
+    public static final RegistryObject<Item> HEAT_PIPE_ITEM = BLOCK_ITEMS.register("heat_pipe",
+            () -> new BlockItem(HEAT_PIPE.get(), new Item.Properties()));
+    /**
+     * A valve set into a heat run: five positions from shut to wide open that
+     * throttle how much heat reaches the pipes behind it.
+     */
+    public static final RegistryObject<Block> HEAT_VALVE = BLOCKS.register("heat_valve",
+            () -> new HeatValveBlock());
+    public static final RegistryObject<Item> HEAT_VALVE_ITEM = BLOCK_ITEMS.register("heat_valve",
+            () -> new BlockItem(HEAT_VALVE.get(), new Item.Properties()));
     /**
      * The hop crop. It deliberately has no block item: seeds plant it, and
      * both the seeds and the harvested hops are ordinary items.
@@ -193,6 +233,12 @@ public final class ModBlocks {
     public static final RegistryObject<BlockEntityType<BanyaStoveBlockEntity>> BANYA_STOVE_ENTITY =
             BLOCK_ENTITIES.register("banya_stove", () -> BlockEntityType.Builder.of(
                     BanyaStoveBlockEntity::new, BANYA_STOVE.get()).build(null));
+    public static final RegistryObject<BlockEntityType<FireboxBlockEntity>> FIREBOX_ENTITY =
+            BLOCK_ENTITIES.register("firebox", () -> BlockEntityType.Builder.of(
+                    FireboxBlockEntity::new, FIREBOX.get()).build(null));
+    public static final RegistryObject<BlockEntityType<HeatPipeBlockEntity>> HEAT_PIPE_ENTITY =
+            BLOCK_ENTITIES.register("heat_pipe", () -> BlockEntityType.Builder.of(
+                    HeatPipeBlockEntity::new, HEAT_PIPE.get(), HEAT_VALVE.get()).build(null));
 
     private static RegistryObject<Block> machine(String id, ProcessBlock.Kind kind) {
         RegistryObject<Block> block = BLOCKS.register(id, () -> new ProcessBlock(machineProperties(), kind));

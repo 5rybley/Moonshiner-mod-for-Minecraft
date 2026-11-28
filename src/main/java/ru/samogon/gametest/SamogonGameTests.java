@@ -18,12 +18,16 @@ import ru.samogon.block.AgingBarrelBlockEntity;
 import ru.samogon.block.BanyaStoveBlockEntity;
 import ru.samogon.block.BreweryBlock;
 import ru.samogon.block.BreweryBlockEntity;
+import ru.samogon.block.FireboxBlockEntity;
+import ru.samogon.block.HeatPipeBlockEntity;
+import ru.samogon.block.HeatValveBlock;
 import ru.samogon.block.ProcessBlockEntity;
 import ru.samogon.config.SamogonConfig;
 import ru.samogon.item.BatchData;
 import ru.samogon.process.BeerStyle;
 import ru.samogon.process.Brewing;
 import ru.samogon.process.BreweryData;
+import ru.samogon.process.Environment;
 import ru.samogon.process.Simulation;
 import ru.samogon.process.Simulation.Batch;
 import ru.samogon.registry.ModBlocks;
@@ -192,6 +196,72 @@ public final class SamogonGameTests {
         helper.assertTrue(furnace.getItem(1).is(Items.GLASS_BOTTLE),
                 "the empty bottle must be left in the fuel slot");
         helper.succeed();
+    }
+
+    /**
+     * A firebox heats a pipe, and the pipe heats the machine beside it. This is
+     * the core of the heat network: no fire under the tun, only a pipe run.
+     */
+    @GameTest(template = "empty", batch = "samogon", timeoutTicks = 200)
+    public static void fireboxPipeHeatsMachine(GameTestHelper helper) {
+        BlockPos firebox = new BlockPos(1, 1, 1);
+        BlockPos pipe = new BlockPos(2, 1, 1);
+        BlockPos tun = new BlockPos(3, 1, 1);
+        helper.setBlock(firebox, ModBlocks.FIREBOX.get().defaultBlockState());
+        helper.setBlock(pipe, ModBlocks.HEAT_PIPE.get().defaultBlockState());
+        helper.setBlock(tun, ModBlocks.MASH_TUN.get().defaultBlockState());
+
+        runFirebox(helper, firebox, 140);
+
+        double heat = Environment.machineHeat(helper.getLevel(), helper.absolutePos(tun));
+        helper.assertTrue(heat > 0.30, "a pipe run must heat the machine, got " + heat);
+        helper.assertTrue(heat < 0.70, "the pipe must be cooler than the furnace, got " + heat);
+        helper.succeed();
+    }
+
+    /**
+     * A shut valve cuts the pipe section behind it: the far pipe and its machine
+     * stay cold until the valve is opened.
+     */
+    @GameTest(template = "empty", batch = "samogon", timeoutTicks = 300)
+    public static void heatValveThrottlesSection(GameTestHelper helper) {
+        BlockPos firebox = new BlockPos(1, 1, 1);
+        BlockPos near = new BlockPos(2, 1, 1);
+        BlockPos valve = new BlockPos(3, 1, 1);
+        BlockPos far = new BlockPos(4, 1, 1);
+        BlockPos tun = new BlockPos(5, 1, 1);
+        helper.setBlock(firebox, ModBlocks.FIREBOX.get().defaultBlockState());
+        helper.setBlock(near, ModBlocks.HEAT_PIPE.get().defaultBlockState());
+        helper.setBlock(valve, ModBlocks.HEAT_VALVE.get().defaultBlockState().setValue(HeatValveBlock.OPEN, 0));
+        helper.setBlock(far, ModBlocks.HEAT_PIPE.get().defaultBlockState());
+        helper.setBlock(tun, ModBlocks.MASH_TUN.get().defaultBlockState());
+
+        runFirebox(helper, firebox, 140);
+        double shut = Environment.machineHeat(helper.getLevel(), helper.absolutePos(tun));
+        helper.assertTrue(shut == 0.0, "a shut valve must leave the far machine cold, got " + shut);
+
+        helper.setBlock(valve, ModBlocks.HEAT_VALVE.get().defaultBlockState().setValue(HeatValveBlock.OPEN, 4));
+        runFirebox(helper, firebox, 140);
+        double open = Environment.machineHeat(helper.getLevel(), helper.absolutePos(tun));
+        helper.assertTrue(open > 0.30, "an open valve must let the heat through, got " + open);
+        helper.succeed();
+    }
+
+    /** Lights a firebox and ticks it (and its pipes) until the run is warm. */
+    private static void runFirebox(GameTestHelper helper, BlockPos firebox, int ticks) {
+        FireboxBlockEntity box = helper.getBlockEntity(firebox);
+        box.inventory().setItem(FireboxBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL));
+        box.setDamper(2);
+        for (int i = 0; i < ticks; i++) {
+            box.tick();
+            for (BlockPos pos : BlockPos.betweenClosed(
+                    helper.absolutePos(firebox).offset(-8, 0, -8),
+                    helper.absolutePos(firebox).offset(8, 0, 8))) {
+                if (helper.getLevel().getBlockEntity(pos) instanceof HeatPipeBlockEntity pipe) {
+                    pipe.tick();
+                }
+            }
+        }
     }
 
     // === HELPERS ===

@@ -31,6 +31,11 @@ public final class SamogonConfig {
     public static final ForgeConfigSpec.IntValue BANYA_SOAK_SECONDS;
     public static final ForgeConfigSpec.IntValue BANYA_AFTER_SECONDS;
     public static final ForgeConfigSpec.DoubleValue BANYA_STEAM_DENSITY;
+    public static final ForgeConfigSpec.DoubleValue FIRE_HEAT_MULTIPLIER;
+    public static final ForgeConfigSpec.DoubleValue FIRE_PIPE_LOSS;
+    public static final ForgeConfigSpec.DoubleValue FIRE_LOAD_FACTOR;
+    public static final ForgeConfigSpec.IntValue FIRE_MAX_PIPES;
+    public static final ForgeConfigSpec.BooleanValue FIRE_SCORCH_ENABLED;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -76,6 +81,27 @@ public final class SamogonConfig {
                 .defineInRange("speedMultiplier", 1.0D, 0.1D, 20.0D);
         builder.pop();
 
+        builder.push("fire");
+        FIRE_HEAT_MULTIPLIER = builder
+                .comment("Global multiplier for the firebox heat. 1.0 is the designed value;",
+                        "raise it for a hotter workshop or lower it to slow the whole production down.")
+                .defineInRange("heatMultiplier", 1.0D, 0.1D, 4.0D);
+        FIRE_PIPE_LOSS = builder
+                .comment("Fraction of heat that survives each pipe of the heat network.",
+                        "0.9 means a pipe run keeps 90% per block; lower it to make heat fade sooner.")
+                .defineInRange("pipeLoss", 0.90D, 0.1D, 1.0D);
+        FIRE_LOAD_FACTOR = builder
+                .comment("How strongly each connected machine lowers the heat a firebox can supply.",
+                        "0 disables the load and lets one fire feed any number of machines.")
+                .defineInRange("loadFactor", 0.25D, 0.0D, 2.0D);
+        FIRE_MAX_PIPES = builder
+                .comment("Safety cap on the number of pipes one heat network may span.")
+                .defineInRange("maxPipes", 256, 8, 4096);
+        FIRE_SCORCH_ENABLED = builder
+                .comment("Whether running a mash or wort too hot scorches it and costs quality.")
+                .define("scorchEnabled", true);
+        builder.pop();
+
         SPEC = builder.build();
     }
 
@@ -119,5 +145,30 @@ public final class SamogonConfig {
 
     public static double banyaSteamDensity() {
         return BANYA_STEAM_DENSITY.get();
+    }
+
+    /** Multiplier applied to every firebox heat value. */
+    public static double fireHeatMultiplier() {
+        return FIRE_HEAT_MULTIPLIER.get();
+    }
+
+    /** Fraction of heat that survives one pipe of the heat network. */
+    public static double firePipeLoss() {
+        return FIRE_PIPE_LOSS.get();
+    }
+
+    /** How much each connected machine lowers the heat a firebox can supply. */
+    public static double fireLoadFactor() {
+        return FIRE_LOAD_FACTOR.get();
+    }
+
+    /** Safety cap on the number of pipes one heat network may span. */
+    public static int fireMaxPipes() {
+        return FIRE_MAX_PIPES.get();
+    }
+
+    /** Whether overheating a mash or wort scorches it. */
+    public static boolean fireScorchEnabled() {
+        return FIRE_SCORCH_ENABLED.get();
     }
 }
