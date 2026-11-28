@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LLL",
+    "WWW"
+  ],
+  "key": {
+    "L": { "item": "minecraft:leather" },
+    "W": { "tag": "minecraft:planks" }
+  },
+  "result": { "id": "samogon:bellows", "count": 1 }
+}

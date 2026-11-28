@@ -34,7 +34,7 @@ public final class VerifyAssets {
             "artisan_samogon", "hops", "hops_seeds", "beer_wort", "hopped_wort", "beer",
             "roasted_malt", "wooden_mug", "rusks", "kvass_wort", "kvass",
             "yeast", "malt", "activated_charcoal", "botanical_bundle", "oak_chips", "molecular_sieve",
-            "thermometer", "hydrometer", "besom", "distillers_guide", "brewers_guide", "winemakers_guide",
+            "thermometer", "hydrometer", "besom", "bellows", "distillers_guide", "brewers_guide", "winemakers_guide",
             "red_grapes", "white_grapes", "grape_must", "wine", "sparkling_wine",
             "cabernet_grapes", "merlot_grapes", "chardonnay_grapes", "riesling_grapes",
             "cabernet_seeds", "merlot_seeds", "chardonnay_seeds", "riesling_seeds");

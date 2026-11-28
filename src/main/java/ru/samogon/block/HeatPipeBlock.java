@@ -66,6 +66,23 @@ public final class HeatPipeBlock extends Block implements EntityBlock {
                     String.format(java.util.Locale.ROOT, "%.0f", pipe.heat() * 100.0)), false);
             return ItemInteractionResult.sidedSuccess(false);
         }
+        if (!level.isClientSide && stack.is(ModItems.BELLOWS.get())) {
+            // Fanning a pipe blows on the firebox that feeds it.
+            if (pipe.owner() != null
+                    && level.getBlockEntity(pipe.owner()) instanceof FireboxBlockEntity firebox
+                    && firebox.boost()) {
+                if (!player.getAbilities().instabuild) {
+                    player.getCooldowns().addCooldown(ModItems.BELLOWS.get(),
+                            FireboxBlockEntity.BOOST_TICKS);
+                }
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.FIRECHARGE_USE,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 0.5f, 1.1f);
+                player.displayClientMessage(Component.translatable("message.samogon.firebox.bellows"), true);
+            } else {
+                player.displayClientMessage(Component.translatable("message.samogon.firebox.no_fire"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(false);
+        }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 

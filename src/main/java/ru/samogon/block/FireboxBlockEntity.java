@@ -42,7 +42,8 @@ import java.util.Set;
  */
 public final class FireboxBlockEntity extends BlockEntity {
     public static final int SLOT_FUEL = 0;
-    public static final int SLOT_COUNT = 1;
+    /** The large furnace has four fuel slots; the small one only uses the first. */
+    public static final int SLOT_COUNT = 4;
 
     public static final int DATA_BURN = 0;
     public static final int DATA_BURN_TOTAL = 1;
@@ -54,10 +55,15 @@ public final class FireboxBlockEntity extends BlockEntity {
     /** How fast the heat eases towards the damper setting, per tick. */
     private static final double HEAT_EASE = 0.1;
 
+    /** How long one puff of the bellows lasts: about ten seconds. */
+    public static final int BOOST_TICKS = 200;
+    /** Extra heat the bellows add while they blow. */
+    public static final double BOOST_HEAT = 0.3;
+
     private final SimpleContainer inventory = new SimpleContainer(SLOT_COUNT) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
-            return isFuel(stack);
+            return (slot == SLOT_FUEL || formed()) && isFuel(stack);
         }
 
         @Override
@@ -97,6 +103,8 @@ public final class FireboxBlockEntity extends BlockEntity {
     private double fuelFraction;
     private int damper = 2;
     private double heat;
+    /** Ticks left of the bellows boost; zero when the draught is not being fanned. */
+    private int boostTicks;
     /** Counts down to the next network scan (once a second). */
     private int networkTimer;
     /** Pipes this firebox currently feeds, so it can release them when they leave the run. */
@@ -142,6 +150,30 @@ public final class FireboxBlockEntity extends BlockEntity {
         return damper;
     }
 
+    /** Ticks left of the current bellows boost. */
+    public int boostTicks() {
+        return boostTicks;
+    }
+
+    /** Whether the fire is hot enough to fan: there is fuel to burn. */
+    public boolean hasFire() {
+        return burnTime > 0;
+    }
+
+    /**
+     * Fans the fire with the bellows: heat rises by {@link #BOOST_HEAT} for the
+     * next {@link #BOOST_TICKS} ticks and then eases back to the damper setting.
+     * Returns false when there is no fire to fan, so the caller can say so.
+     */
+    public boolean boost() {
+        if (burnTime <= 0) {
+            return false;
+        }
+        boostTicks = BOOST_TICKS;
+        setChanged();
+        return true;
+    }
+
     /** True when the stack can be burned in the firebox. */
     public static boolean isFuel(ItemStack stack) {
         return fuelTicks(stack) > 0;
@@ -176,6 +208,10 @@ public final class FireboxBlockEntity extends BlockEntity {
         double target = burnTime > 0
                 ? Heat.sourceTemp(formed(), damper) * SamogonConfig.fireHeatMultiplier()
                 : 0.0;
+        if (boostTicks > 0) {
+            boostTicks--;
+            target += BOOST_HEAT;
+        }
         heat += (target - heat) * HEAT_EASE;
         if (heat < 0.001) heat = 0.0;
 
@@ -235,13 +271,32 @@ public final class FireboxBlockEntity extends BlockEntity {
         }
     }
 
-    /** Pipes and valves touching the firebox - the mouths of its heat run. */
+    /** Pipes and valves touching the firebox, or any face of its 2x2x2 shell. */
     private List<BlockPos> entryPipes(net.minecraft.server.level.ServerLevel server) {
-        List<BlockPos> out = new ArrayList<>(6);
-        for (Direction side : Direction.values()) {
-            BlockPos next = worldPosition.relative(side);
-            if (isClaimable(server, next)) {
-                out.add(next);
+        List<BlockPos> out = new ArrayList<>(12);
+        for (BlockPos body : shellPositions(server)) {
+            for (Direction side : Direction.values()) {
+                BlockPos next = body.relative(side);
+                if (isClaimable(server, next) && !out.contains(next)) {
+                    out.add(next);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The eight blocks of the large furnace shell, or just this block when small. */
+    private List<BlockPos> shellPositions(net.minecraft.server.level.ServerLevel server) {
+        BlockPos corner = FireboxBlock.shellOrigin(server, worldPosition);
+        if (corner == null) {
+            return List.of(worldPosition);
+        }
+        List<BlockPos> out = new ArrayList<>(8);
+        for (int x = 0; x <= 1; x++) {
+            for (int y = 0; y <= 1; y++) {
+                for (int z = 0; z <= 1; z++) {
+                    out.add(corner.offset(x, y, z));
+                }
             }
         }
         return out;
@@ -337,41 +392,48 @@ public final class FireboxBlockEntity extends BlockEntity {
 
     /** Burns a fractional amount of fuel and carries the remainder to the next tick. */
     private double fuelledBurn() {
-        return Heat.fuelBurn(damper);
+        // The large furnace is more efficient: its firebrick shell keeps the heat
+        // in, so it eats fuel at 70% of the small one's rate.
+        return Heat.fuelBurn(damper) * (formed() ? 0.7 : 1.0);
     }
 
-    /** Pulls one item out of the fuel slot and lights it. */
+    /** Pulls the first usable fuel out of the slots and lights it. */
     private void ignite() {
-        ItemStack fuel = inventory.getItem(SLOT_FUEL);
-        int ticks = fuelTicks(fuel);
-        if (ticks <= 0) {
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            ItemStack fuel = inventory.getItem(slot);
+            int ticks = fuelTicks(fuel);
+            if (ticks <= 0) {
+                continue;
+            }
+            ItemStack remainder = fuel.getCraftingRemainingItem();
+            fuel.shrink(1);
+            if (!remainder.isEmpty() && level != null) {
+                // Never stall the only fuel slot with a non-fuel remainder (an
+                // empty spirit bottle): a remainder that is itself fuel may stay,
+                // anything else is handed back beside the firebox.
+                if (fuel.isEmpty() && fuelTicks(remainder) > 0) {
+                    inventory.setItem(slot, remainder);
+                } else {
+                    Block.popResource(level, worldPosition.above(), remainder);
+                }
+            }
+            burnTotal = ticks;
+            burnTime = ticks;
+            fuelFraction = 0.0;
+            inventory.setChanged();
             return;
         }
-        ItemStack remainder = fuel.getCraftingRemainingItem();
-        fuel.shrink(1);
-        if (!remainder.isEmpty() && level != null) {
-            // Never stall the only fuel slot with a non-fuel remainder (an empty
-            // spirit bottle): a remainder that is itself fuel may stay, anything
-            // else is handed back beside the firebox.
-            if (fuel.isEmpty() && fuelTicks(remainder) > 0) {
-                inventory.setItem(SLOT_FUEL, remainder);
-            } else {
-                Block.popResource(level, worldPosition.above(), remainder);
-            }
-        }
-        burnTotal = ticks;
-        burnTime = ticks;
-        fuelFraction = 0.0;
-        inventory.setChanged();
     }
 
     public void dropContents() {
         if (level == null) {
             return;
         }
-        ItemStack fuel = inventory.removeItemNoUpdate(SLOT_FUEL);
-        if (!fuel.isEmpty()) {
-            Block.popResource(level, worldPosition, fuel);
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            ItemStack fuel = inventory.removeItemNoUpdate(slot);
+            if (!fuel.isEmpty()) {
+                Block.popResource(level, worldPosition, fuel);
+            }
         }
     }
 
@@ -399,6 +461,7 @@ public final class FireboxBlockEntity extends BlockEntity {
         tag.putInt("BurnTotal", burnTotal);
         tag.putInt("Damper", damper);
         tag.putDouble("Heat", heat);
+        tag.putInt("BoostTicks", boostTicks);
         tag.putDouble("FuelFraction", fuelFraction);
         if (!ownedPipes.isEmpty()) {
             tag.putLongArray("OwnedPipes", ownedPipes.stream().mapToLong(BlockPos::asLong).toArray());
@@ -419,6 +482,7 @@ public final class FireboxBlockEntity extends BlockEntity {
                 ? Math.max(0, Math.min(Heat.DAMPER_LEVELS - 1, tag.getInt("Damper")))
                 : 2;
         heat = Math.max(0.0, tag.getDouble("Heat"));
+        boostTicks = Math.max(0, tag.getInt("BoostTicks"));
         fuelFraction = Math.max(0.0, Math.min(4.0, tag.getDouble("FuelFraction")));
         ownedPipes.clear();
         for (long packed : tag.getLongArray("OwnedPipes")) {

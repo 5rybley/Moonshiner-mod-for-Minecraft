@@ -39,6 +39,12 @@ public final class ModItems {
             () -> new ItemNameBlockItem(ModBlocks.HOPS.get(), new Item.Properties()));
     public static final RegistryObject<Item> THERMOMETER = tool("thermometer");
     /**
+     * The workshop bellows: right-click a burning firebox (or a pipe fed by
+     * one) to fan the fire for a short burst of extra heat. It has no
+     * durability; a short cooldown is all that stops spamming.
+     */
+    public static final RegistryObject<Item> BELLOWS = tool("bellows");
+    /**
      * Birch banya besom: a light, fast weapon that slaps with a hiss of steam
      * and wears out as the leaves are stripped away.
      */

@@ -247,6 +247,63 @@ public final class SamogonGameTests {
         helper.succeed();
     }
 
+    /**
+     * A 2x2x2 shell of firebricks turns the firebox into the large furnace: it
+     * forms the multiblock and pushes heat through a pipe that only touches the
+     * brick shell, not the firebox itself.
+     */
+    @GameTest(template = "empty", batch = "samogon", timeoutTicks = 200)
+    public static void largeFireboxFormsAndHeats(GameTestHelper helper) {
+        BlockPos firebox = new BlockPos(1, 1, 1);
+        helper.setBlock(firebox, ModBlocks.FIREBOX.get().defaultBlockState());
+        for (int x = 0; x <= 1; x++) {
+            for (int y = 0; y <= 1; y++) {
+                for (int z = 0; z <= 1; z++) {
+                    BlockPos p = new BlockPos(1 + x, 1 + y, 1 + z);
+                    if (!p.equals(firebox)) {
+                        helper.setBlock(p, ModBlocks.FIREBOX_BRICK.get().defaultBlockState());
+                    }
+                }
+            }
+        }
+        FireboxBlockEntity box = helper.getBlockEntity(firebox);
+        helper.assertTrue(box.formed(), "the 2x2x2 shell must form the large furnace");
+
+        BlockPos pipe = new BlockPos(3, 1, 1);
+        helper.setBlock(pipe, ModBlocks.HEAT_PIPE.get().defaultBlockState());
+        runFirebox(helper, firebox, 160);
+
+        helper.assertTrue(box.heat() > 0.75,
+                "the large furnace must run hotter than the small one, got " + box.heat());
+        double heat = Environment.machineHeat(helper.getLevel(), helper.absolutePos(pipe));
+        helper.assertTrue(heat > 0.30, "a pipe touching the shell must carry heat, got " + heat);
+        helper.succeed();
+    }
+
+    /**
+     * The bellows fan a burning fire: heat rises past the damper setting for a
+     * short while and then eases back down.
+     */
+    @GameTest(template = "empty", batch = "samogon", timeoutTicks = 300)
+    public static void bellowsFansTheFire(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModBlocks.FIREBOX.get().defaultBlockState());
+        FireboxBlockEntity box = helper.getBlockEntity(pos);
+        box.inventory().setItem(FireboxBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL));
+        box.setDamper(2);
+        for (int i = 0; i < 200; i++) {
+            box.tick();
+        }
+        double plain = box.heat();
+        helper.assertTrue(box.boost(), "the bellows must find a fire to fan");
+        for (int i = 0; i < 60; i++) {
+            box.tick();
+        }
+        helper.assertTrue(box.heat() > plain + 0.2,
+                "fanning the fire must raise the heat, got " + box.heat());
+        helper.succeed();
+    }
+
     /** Lights a firebox and ticks it (and its pipes) until the run is warm. */
     private static void runFirebox(GameTestHelper helper, BlockPos firebox, int ticks) {
         FireboxBlockEntity box = helper.getBlockEntity(firebox);
