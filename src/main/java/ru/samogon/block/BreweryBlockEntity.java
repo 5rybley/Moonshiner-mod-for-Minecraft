@@ -30,6 +30,7 @@ import ru.samogon.process.BeerStyle;
 import ru.samogon.process.BreweryData;
 import ru.samogon.process.Brewing;
 import ru.samogon.process.Environment;
+import ru.samogon.process.Heat;
 import ru.samogon.process.Simulation.Batch;
 import ru.samogon.registry.ModBlocks;
 import ru.samogon.registry.ModItems;
@@ -223,7 +224,7 @@ public final class BreweryBlockEntity extends BlockEntity {
     private void tryStartBoil() {
         if (brew == null || Brewing.stageOf(brew) != Brewing.STAGE_WORT) return;
         if (!inventory.getItem(SLOT_ADDITIVE).is(ModItems.HOPS.get())) return;
-        if (Environment.heatStrength(level, worldPosition.below()) <= 0) return;
+        if (!Heat.working(Environment.machineHeat(level, worldPosition))) return;
         consumeSlot(SLOT_ADDITIVE);
         begin(BOIL_TICKS);
     }
@@ -262,7 +263,7 @@ public final class BreweryBlockEntity extends BlockEntity {
                 if (progress >= duration) completeMash();
             }
             case 1 -> {
-                if (Environment.heatStrength(level, worldPosition.below()) <= 0) {
+                if (!Heat.working(Environment.machineHeat(level, worldPosition))) {
                     // The fire went out mid-boil. Stop the run instead of
                     // leaving running=true forever: otherwise the tab cannot be
                     // switched and the vessel cannot be bottled, and the only
@@ -418,14 +419,14 @@ public final class BreweryBlockEntity extends BlockEntity {
     private boolean isProgressing() {
         return switch (tab) {
             case 0 -> true;
-            case 1 -> Environment.heatStrength(level, worldPosition.below()) > 0;
+            case 1 -> Heat.working(Environment.machineHeat(level, worldPosition));
             case 2 -> true;
             default -> false;
         };
     }
 
     private void updateTemperature() {
-        double heat = Environment.heatStrength(level, worldPosition.below());
+        double heat = Environment.machineHeat(level, worldPosition);
         double target;
         double rate;
         if (heat > 0) {
