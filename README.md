@@ -6,7 +6,7 @@ Drinks are not crafted here: you carry them through the whole process, and every
 
 | | |
 |---|---|
-| **Version** | `1.0.0` |
+| **Version** | `1.1.0` |
 | **Minecraft** | `1.21.1` |
 | **Loader** | NeoForge `21.1.176+` |
 | **Java** | 21 |
@@ -26,7 +26,8 @@ Drinks are not crafted here: you carry them through the whole process, and every
 - **Procedural spirits** - 26 additives, up to five per blend, 192 name/aroma variants; the same set always yields the same drink. An unaged blend is classified by its additives: rectified spirit with a botanical bundle is gin, wormwood makes absinthe, sugar plus berries or honey at 40% ABV makes liqueur, and any other maceration is a tincture.
 - **A tasting table** - set a bottle in the drink slot and a hydrometer beside it to read the derived type, strength, quality and impurities, plus the intoxication level I-V, duration, infusion aura and any technical-fraction debuffs. The sample is never consumed.
 - **Intoxication I-V** with nausea, vomiting (IV-V), staggering, drunken resilience, drunken strike, arrow deflection and four infusion types.
-- **Nine working machines and a decorative condenser**, 33 items with original voxel models, parchment-and-oak GUI panels, an illustrated ten-chapter in-game guide with a recipe book that unlocks as you distil.
+- **Nine working machines and a decorative condenser**, 33 items with original voxel models, parchment-and-oak GUI panels, an illustrated in-game guide with a recipe book that unlocks as you distil.
+- **Fire and time** - heat is a network, not a lit block: a firebox feeds heat pipes that branch, a valve throttles the run behind it, and seven firebricks turn the firebox into a 2x2x2 furnace with four fuel slots. Time spent in the careful window pays quality; a batch left at full flame soots, hisses and loses it. Bellows fan a fire, and a banya stove beside a hot pipe burns no fuel of its own.
 - **Russian and English** localization.
 
 ## Download
@@ -49,7 +50,7 @@ JDK 21 must be installed and `JAVA_HOME` set to it. From the project root:
 .\gradlew.bat build
 ```
 
-The artifact appears in `build/libs/moonshiner-1.0.0.jar`.
+The artifact appears in `build/libs/moonshiner-1.1.0.jar`.
 
 Verification tasks:
 
@@ -58,6 +59,8 @@ Verification tasks:
 .\gradlew.bat verifyTypes       # drink-type classifier
 .\gradlew.bat verifyChains      # full headless production chains
 .\gradlew.bat verifySimulation  # gradual rectification and mass-balance smoke test
+.\gradlew.bat verifyHeat        # heat curve, scorch line and quality bonus
+.\gradlew.bat verifyHeatNetwork # pipe decay, branching and valve throughput
 ```
 
 ## Configuration
@@ -121,6 +124,18 @@ The type is never picked in a menu - it is derived from the production technolog
 | **Tincture** | Any other unaged spirit macerated with berries, herbs, spices or fruit | A flavoured spirit; the classic single-ingredient tinctures keep their own bottles |
 
 Blending before oak aging now changes the type: rectified spirit plus a botanical bundle is gin, adding ferns makes absinthe, and sugar plus berries or honey at 40% ABV makes liqueur. Any other unaged maceration is a tincture. Oak-aged blends keep the aged identity, so a whiskey with apple stays whiskey.
+
+## Fire and time
+
+Heat used to be a lit block under a machine. Since 1.1.0 it is a network.
+
+- **Firebox** - one block, one fuel slot and a continuously burning fire. Shift-right-click empty-handed turns the damper through five steps; the damper sets both the heat and the fuel burn rate.
+- **Large furnace** - wrap the firebox in seven firebricks to form a 2x2x2 cube. The shell turns it into a master furnace with four fuel slots and a hotter run.
+- **Heat pipes** - run from any face of the furnace and branch. Every pipe carries a little less than the one behind it, so distance costs heat.
+- **Heat valve** - set into a line it throttles everything behind it: three quarters, a half, a quarter, or shut.
+- **Machines** - the mash tun, brewery and still read the heat around them exactly as they used to read a campfire or a lit furnace, and the more machines hang on one fire the less each of them gets. A banya stove beside a hot pipe heats its stones without burning its own fuel.
+- **Consequences** - the mash tun and the brewery watch their own fire. Time inside the 0.55-0.80 window pays up to +8 quality; time above the 1.05 scorch line costs up to -20, with soot and hissing as the warning. The counter is saved with the block, so leaving the area mid-run costs nothing.
+- **Bellows** - a short fan of the fire on a cooldown, and it saves fuel.
 
 ## Tasting table
 

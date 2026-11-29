@@ -311,6 +311,11 @@ T_source_eff   = T0 · supply / (supply + LOAD · consumers)     // LOAD = 0.25
 `first_firebox` (получить печь) → `dress_the_shell` (ПКМ кирпичом по печи — собрать большую) и
 `plumb_the_heat` (получить трубу) → `hold_the_damper` (клапан), `fan_the_flame` (мехи).
 
+**Глава справочника:** в гайде винокура (`client/GuideScreen`, страница `HEAT` сразу после «Браги») —
+печь, большая печь, трубы, клапан, мехи, окно 0,55–0,80 и линия подгорания. Ключи
+`guide.samogon.page.heat.*` (+ `guide.samogon.toc.heat`) в en/ru; раздел «Огонь и время» продублирован
+в README.
+
 ---
 
 ## 11. Конфиг
