@@ -1,0 +1,25 @@
+{
+	"format_version": "26.3",
+	"credit": "Original voxel geometry and pixel textures for Moonshiner; heat pipe arm by Moonshiner",
+	"parent": "minecraft:block/block",
+	"ambientocclusion": false,
+	"textures": {
+		"copper": "samogon:block/materials/copper",
+		"copper_dark": "samogon:block/materials/copper_dark",
+		"particle": "samogon:block/materials/copper"
+	},
+	"elements": [
+		{
+			"from": [3, 3, 0], "to": [13, 13, 3.2],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"}
+			}
+		}
+	],
+	"gui_light": "front"
+}

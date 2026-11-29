@@ -5,8 +5,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -15,6 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import ru.samogon.config.SamogonConfig;
+import ru.samogon.menu.FireboxMenu;
 import ru.samogon.process.Heat;
 import ru.samogon.process.HeatNetwork;
 import ru.samogon.registry.ModBlocks;
@@ -113,29 +117,96 @@ public final class FireboxBlockEntity extends BlockEntity {
         super(ModBlocks.FIREBOX_ENTITY.get(), pos, state);
     }
 
+    /**
+     * The block that owns the fire. A formed 2x2x2 furnace is eight fireboxes, and
+     * exactly one of them - the smallest corner - runs the fire, holds the fuel
+     * and holds the pipe run. Every other block of the cube forwards to it, so a
+     * player may open, fuel or fan the furnace from any face of the shell.
+     */
+    public FireboxBlockEntity master() {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
+            return this;
+        }
+        BlockPos origin = FireboxBlock.canonicalOrigin(server, worldPosition);
+        if (origin == null || origin.equals(worldPosition)) {
+            return this;
+        }
+        return server.getBlockEntity(origin) instanceof FireboxBlockEntity other ? other : this;
+    }
+
+    /** True when this block is the one the fire actually burns in. */
+    public boolean isMaster() {
+        return master() == this;
+    }
+
+    /** The fuel slots, wherever in the shell they really live. */
     public SimpleContainer inventory() {
-        return inventory;
+        FireboxBlockEntity master = master();
+        return master == this ? inventory : master.inventory;
     }
 
     public ContainerData data() {
-        return machineData;
+        FireboxBlockEntity master = master();
+        return master == this ? machineData : master.machineData;
+    }
+
+    /** The items in this very block's slots, ignoring the shell redirection. */
+    public List<ItemStack> ownContents() {
+        List<ItemStack> out = new ArrayList<>();
+        for (ItemStack stack : inventory.getItems()) {
+            if (!stack.isEmpty()) {
+                out.add(stack.copy());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Opens the furnace panel. The menu type is an {@code IMenuTypeExtension}
+     * whose client factory reads the position first, so the opening data must
+     * always be written; a menu opened without it leaves the client reading an
+     * empty buffer and the connection drops with a network protocol error.
+     */
+    public void openMenu(Player player) {
+        FireboxBlockEntity master = master();
+        if (master != this) {
+            master.openMenu(player);
+            return;
+        }
+        if (!(player instanceof ServerPlayer server)) return;
+        server.openMenu(new SimpleMenuProvider(
+                (id, playerInventory, ignored) -> FireboxMenu.server(id, playerInventory, this),
+                getBlockState().getBlock().getName()),
+                buffer -> buffer.writeBlockPos(worldPosition));
     }
 
     /** Current heat at the furnace mouth, on the 0..1.4 scale the machines speak. */
     public double heat() {
-        return heat;
+        FireboxBlockEntity master = master();
+        return master == this ? heat : master.heat;
     }
 
     public int damper() {
-        return damper;
+        FireboxBlockEntity master = master();
+        return master == this ? damper : master.damper;
     }
 
+    /**
+     * Whether this block is part of a complete 2x2x2 furnace. Read straight from
+     * the level: the block entity's own cached state is not refreshed when the
+     * shell property flips on a block that already exists.
+     */
     public boolean formed() {
-        BlockState state = getBlockState();
+        BlockState state = level != null ? level.getBlockState(worldPosition) : getBlockState();
         return state.hasProperty(FireboxBlock.FORMED) && state.getValue(FireboxBlock.FORMED);
     }
 
     public void setDamper(int value) {
+        FireboxBlockEntity master = master();
+        if (master != this) {
+            master.setDamper(value);
+            return;
+        }
         int clamped = Math.max(0, Math.min(Heat.DAMPER_LEVELS - 1, value));
         if (clamped != damper) {
             damper = clamped;
@@ -145,18 +216,24 @@ public final class FireboxBlockEntity extends BlockEntity {
 
     /** Steps the damper to the next position and returns the new value. */
     public int cycleDamper() {
+        FireboxBlockEntity master = master();
+        if (master != this) {
+            return master.cycleDamper();
+        }
         setDamper((damper + 1) % Heat.DAMPER_LEVELS);
         return damper;
     }
 
     /** Ticks left of the current bellows boost. */
     public int boostTicks() {
-        return boostTicks;
+        FireboxBlockEntity master = master();
+        return master == this ? boostTicks : master.boostTicks;
     }
 
     /** Whether the fire is hot enough to fan: there is fuel to burn. */
     public boolean hasFire() {
-        return burnTime > 0;
+        FireboxBlockEntity master = master();
+        return master == this ? burnTime > 0 : master.burnTime > 0;
     }
 
     /**
@@ -165,6 +242,10 @@ public final class FireboxBlockEntity extends BlockEntity {
      * Returns false when there is no fire to fan, so the caller can say so.
      */
     public boolean boost() {
+        FireboxBlockEntity master = master();
+        if (master != this) {
+            return master.boost();
+        }
         if (burnTime <= 0) {
             return false;
         }
@@ -190,6 +271,11 @@ public final class FireboxBlockEntity extends BlockEntity {
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return;
         }
+        // Only the master of a formed furnace burns; the other seven blocks of the
+        // shell are casing and do nothing but glow.
+        if (!isMaster()) {
+            return;
+        }
         if (damper > 0 && burnTime <= 0) {
             ignite();
         }
@@ -213,9 +299,15 @@ public final class FireboxBlockEntity extends BlockEntity {
         if (heat < 0.001) heat = 0.0;
 
         boolean nowLit = burnTime > 0;
-        BlockState state = getBlockState();
-        if (state.hasProperty(FireboxBlock.LIT) && state.getValue(FireboxBlock.LIT) != nowLit) {
-            server.setBlock(worldPosition, state.setValue(FireboxBlock.LIT, nowLit), Block.UPDATE_CLIENTS);
+        if (server.getBlockState(worldPosition).hasProperty(FireboxBlock.LIT)) {
+            // The whole 2x2x2 shell glows once the fire is lit, so the furnace
+            // reads as one block and not as a lit corner.
+            for (BlockPos body : shellPositions(server)) {
+                BlockState at = server.getBlockState(body);
+                if (at.is(ModBlocks.FIREBOX.get()) && at.getValue(FireboxBlock.LIT) != nowLit) {
+                    server.setBlock(body, at.setValue(FireboxBlock.LIT, nowLit), Block.UPDATE_CLIENTS);
+                }
+            }
         }
         // The heat changes every tick, so mark the chunk occasionally or the
         // fire is forgotten when the chunk unloads.
@@ -284,7 +376,7 @@ public final class FireboxBlockEntity extends BlockEntity {
 
     /** The eight blocks of the large furnace shell, or just this block when small. */
     private List<BlockPos> shellPositions(net.minecraft.server.level.ServerLevel server) {
-        BlockPos corner = FireboxBlock.shellOrigin(server, worldPosition);
+        BlockPos corner = FireboxBlock.canonicalOrigin(server, worldPosition);
         if (corner == null) {
             return List.of(worldPosition);
         }

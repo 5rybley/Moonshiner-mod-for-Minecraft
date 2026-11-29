@@ -1,24 +1,14 @@
 {
-  "variants": {
-    "facing=north,open=0": { "model": "samogon:block/heat_valve" },
-    "facing=north,open=1": { "model": "samogon:block/heat_valve" },
-    "facing=north,open=2": { "model": "samogon:block/heat_valve" },
-    "facing=north,open=3": { "model": "samogon:block/heat_valve" },
-    "facing=north,open=4": { "model": "samogon:block/heat_valve" },
-    "facing=east,open=0": { "model": "samogon:block/heat_valve", "y": 90 },
-    "facing=east,open=1": { "model": "samogon:block/heat_valve", "y": 90 },
-    "facing=east,open=2": { "model": "samogon:block/heat_valve", "y": 90 },
-    "facing=east,open=3": { "model": "samogon:block/heat_valve", "y": 90 },
-    "facing=east,open=4": { "model": "samogon:block/heat_valve", "y": 90 },
-    "facing=south,open=0": { "model": "samogon:block/heat_valve", "y": 180 },
-    "facing=south,open=1": { "model": "samogon:block/heat_valve", "y": 180 },
-    "facing=south,open=2": { "model": "samogon:block/heat_valve", "y": 180 },
-    "facing=south,open=3": { "model": "samogon:block/heat_valve", "y": 180 },
-    "facing=south,open=4": { "model": "samogon:block/heat_valve", "y": 180 },
-    "facing=west,open=0": { "model": "samogon:block/heat_valve", "y": 270 },
-    "facing=west,open=1": { "model": "samogon:block/heat_valve", "y": 270 },
-    "facing=west,open=2": { "model": "samogon:block/heat_valve", "y": 270 },
-    "facing=west,open=3": { "model": "samogon:block/heat_valve", "y": 270 },
-    "facing=west,open=4": { "model": "samogon:block/heat_valve", "y": 270 }
-  }
+	"multipart": [
+		{ "when": { "facing": "north" }, "apply": { "model": "samogon:block/heat_valve" } },
+		{ "when": { "facing": "east" }, "apply": { "model": "samogon:block/heat_valve", "y": 90 } },
+		{ "when": { "facing": "south" }, "apply": { "model": "samogon:block/heat_valve", "y": 180 } },
+		{ "when": { "facing": "west" }, "apply": { "model": "samogon:block/heat_valve", "y": 270 } },
+		{ "when": { "north": "true" }, "apply": { "model": "samogon:block/heat_pipe_arm" } },
+		{ "when": { "east": "true" }, "apply": { "model": "samogon:block/heat_pipe_arm", "y": 90 } },
+		{ "when": { "south": "true" }, "apply": { "model": "samogon:block/heat_pipe_arm", "y": 180 } },
+		{ "when": { "west": "true" }, "apply": { "model": "samogon:block/heat_pipe_arm", "y": 270 } },
+		{ "when": { "up": "true" }, "apply": { "model": "samogon:block/heat_pipe_arm", "x": 270 } },
+		{ "when": { "down": "true" }, "apply": { "model": "samogon:block/heat_pipe_arm", "x": 90 } }
+	]
 }

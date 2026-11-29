@@ -18,7 +18,9 @@ import ru.samogon.block.AgingBarrelBlock;
 import ru.samogon.block.AgingBarrelBlockEntity;
 import ru.samogon.block.BreweryBlock;
 import ru.samogon.block.BreweryBlockEntity;
+import ru.samogon.block.FireboxBlock;
 import ru.samogon.block.FireboxBlockEntity;
+import ru.samogon.block.HeatPipeBlock;
 import ru.samogon.block.HeatPipeBlockEntity;
 import ru.samogon.block.HeatValveBlock;
 import ru.samogon.block.ProcessBlockEntity;
@@ -243,26 +245,31 @@ public final class SamogonGameTests {
     }
 
     /**
-     * A 2x2x2 shell of firebricks turns the firebox into the large furnace: it
-     * forms the multiblock and pushes heat through a pipe that only touches the
-     * brick shell, not the firebox itself.
+     * Eight fireboxes stacked 2x2x2 fuse into the large furnace: the smallest
+     * corner owns the fire and the fuel, the other seven are casing, and a pipe
+     * touching the shell carries the heat to a machine.
      */
     @GameTest(template = "empty", batch = "samogon", timeoutTicks = 200)
     public static void largeFireboxFormsAndHeats(GameTestHelper helper) {
         BlockPos firebox = new BlockPos(1, 1, 1);
-        helper.setBlock(firebox, ModBlocks.FIREBOX.get().defaultBlockState());
         for (int x = 0; x <= 1; x++) {
             for (int y = 0; y <= 1; y++) {
                 for (int z = 0; z <= 1; z++) {
-                    BlockPos p = new BlockPos(1 + x, 1 + y, 1 + z);
-                    if (!p.equals(firebox)) {
-                        helper.setBlock(p, ModBlocks.FIREBOX_BRICK.get().defaultBlockState());
-                    }
+                    helper.setBlock(new BlockPos(1 + x, 1 + y, 1 + z),
+                            ModBlocks.FIREBOX.get().defaultBlockState());
                 }
             }
         }
         FireboxBlockEntity box = helper.getBlockEntity(firebox);
-        helper.assertTrue(box.formed(), "the 2x2x2 shell must form the large furnace");
+        helper.assertTrue(box.formed(), "eight fireboxes must form the large furnace");
+        helper.assertTrue(box.isMaster(), "the smallest corner must own the fire");
+
+        FireboxBlockEntity casing = helper.getBlockEntity(new BlockPos(2, 2, 2));
+        helper.assertTrue(helper.getBlockState(new BlockPos(2, 2, 2)).getValue(FireboxBlock.FORMED),
+                "the far corner must belong to the furnace");
+        helper.assertTrue(!helper.getBlockState(new BlockPos(2, 2, 2)).getValue(FireboxBlock.MASTER),
+                "the far corner is casing, not the fire");
+        helper.assertTrue(!casing.isMaster(), "the far corner must be casing, not the fire");
 
         BlockPos pipe = new BlockPos(3, 1, 1);
         BlockPos tun = new BlockPos(4, 1, 1);
@@ -272,8 +279,38 @@ public final class SamogonGameTests {
 
         helper.assertTrue(box.heat() > 0.75,
                 "the large furnace must run hotter than the small one, got " + box.heat());
+        helper.assertTrue(casing.heat() == box.heat(),
+                "every block of the furnace must report the one fire, got " + casing.heat());
         double heat = Environment.machineHeat(helper.getLevel(), helper.absolutePos(tun));
         helper.assertTrue(heat > 0.30, "a pipe touching the shell must carry heat, got " + heat);
+
+        // Pull one block out of the cube and the whole furnace falls apart again.
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.AIR.defaultBlockState());
+        helper.assertTrue(!helper.getBlockState(firebox).getValue(FireboxBlock.FORMED),
+                "breaking the cube must un-form the furnace");
+        helper.succeed();
+    }
+
+    /**
+     * A pipe grows a stub only where it meets something that can take heat. It
+     * plugs into a machine, joins another pipe, and leaves air alone.
+     */
+    @GameTest(template = "empty", batch = "samogon", timeoutTicks = 100)
+    public static void pipeConnectsWhereItShould(GameTestHelper helper) {
+        BlockPos pipe = new BlockPos(1, 1, 1);
+        BlockPos tun = new BlockPos(2, 1, 1);
+        BlockPos next = new BlockPos(1, 1, 2);
+        helper.setBlock(tun, ModBlocks.MASH_TUN.get().defaultBlockState());
+        helper.setBlock(pipe, ModBlocks.HEAT_PIPE.get().defaultBlockState());
+
+        BlockState state = helper.getBlockState(pipe);
+        helper.assertTrue(state.getValue(HeatPipeBlock.EAST),
+                "the pipe must plug into the mash tun beside it");
+        helper.assertTrue(!state.getValue(HeatPipeBlock.NORTH), "the pipe must not stick into air");
+
+        helper.setBlock(next, ModBlocks.HEAT_PIPE.get().defaultBlockState());
+        helper.assertTrue(helper.getBlockState(pipe).getValue(HeatPipeBlock.SOUTH),
+                "a second pipe must join the first");
         helper.succeed();
     }
 

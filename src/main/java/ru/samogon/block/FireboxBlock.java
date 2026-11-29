@@ -4,14 +4,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -32,28 +30,39 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
-import ru.samogon.menu.FireboxMenu;
 import ru.samogon.process.Heat;
 import ru.samogon.registry.ModBlocks;
 import ru.samogon.registry.ModItems;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * The firebox block. A damper on the top, a fuel door at the front and a glow
- * that follows the fire. Standing alone it is the small furnace; a 2x2x2 shell
- * of {@link #FORMED firebricks} turns it into the large one (built in a later
- * phase). The block forwards everything to {@link FireboxBlockEntity}.
+ * that follows the fire. Standing alone it is the small furnace; eight fireboxes
+ * stacked 2x2x2 fuse into the large one, and the smallest corner of that cube
+ * becomes the block the fire burns in. The block forwards everything to
+ * {@link FireboxBlockEntity}.
  */
 public final class FireboxBlock extends Block implements EntityBlock {
     /** Direction the fuel door faces. */
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** True while fuel is actually burning; drives the glow. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    /** True once the 2x2x2 firebrick shell around it exists. */
+    /** True once this block is part of a complete 2x2x2 furnace. */
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
+    /** True for the one block of a formed furnace that owns the fire and the fuel. */
+    public static final BooleanProperty MASTER = BooleanProperty.create("master");
+
+    /**
+     * Guards {@link #refresh} against re-entering itself: writing {@link #FORMED}
+     * with {@code setBlock} runs {@code onPlace}, which would call refresh again
+     * and recurse until the stack blows.
+     */
+    private static final ThreadLocal<Boolean> REFRESHING = ThreadLocal.withInitial(() -> false);
 
     public FireboxBlock() {
         super(BlockBehaviour.Properties.ofFullCopy(Blocks.BRICKS)
@@ -65,12 +74,13 @@ public final class FireboxBlock extends Block implements EntityBlock {
         registerDefaultState(stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(LIT, false)
-                .setValue(FORMED, false));
+                .setValue(FORMED, false)
+                .setValue(MASTER, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT, FORMED);
+        builder.add(FACING, LIT, FORMED, MASTER);
     }
 
     @Override
@@ -86,133 +96,128 @@ public final class FireboxBlock extends Block implements EntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (!level.isClientSide) {
-            updateFormed(level, pos, state);
+        refresh(level, pos);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (!state.is(newState.getBlock())) {
+            refresh(level, pos);
         }
     }
 
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-                                   BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
-        if (!level.isClientSide) {
-            updateFormed(level, pos, state);
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer,
+                            ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        refresh(level, pos);
+        if (level.isClientSide || !level.getBlockState(pos).getValue(FORMED)) {
+            return;
+        }
+        if (placer instanceof net.minecraft.server.level.ServerPlayer player) {
+            awardShell(player);
         }
     }
 
-    /** Re-checks the 2x2x2 shell and flips {@link #FORMED} to match. */
-    private void updateFormed(Level level, BlockPos pos, BlockState state) {
-        boolean formed = shellOrigin(level, pos) != null;
-        if (state.getValue(FORMED) != formed) {
-            level.setBlock(pos, state.setValue(FORMED, formed), Block.UPDATE_CLIENTS);
+    /** Hands out the "large furnace" badge; the block state already says it formed. */
+    private static void awardShell(net.minecraft.server.level.ServerPlayer player) {
+        var server = player.getServer();
+        if (server == null) {
+            return;
+        }
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("samogon", "dress_the_shell");
+        var advancement = server.getAdvancements().get(id);
+        if (advancement != null) {
+            player.getAdvancements().award(advancement, "formed");
         }
     }
 
     /**
      * Re-checks every firebox that could share a 2x2x2 cube with {@code pos}.
-     * A firebrick calls this when it is placed or broken, because the last brick
-     * of the shell is normally a corner the firebox does not touch directly.
+     * The last block of the cube is usually a far corner, so a block cannot find
+     * the furnace by looking only at its own neighbours.
      */
-    public static void refreshAround(Level level, BlockPos pos) {
-        if (level.isClientSide) {
+    public static void refresh(Level level, BlockPos pos) {
+        if (level.isClientSide || REFRESHING.get()) {
             return;
         }
-        for (int dx = -1; dx <= 0; dx++) {
-            for (int dy = -1; dy <= 0; dy++) {
-                for (int dz = -1; dz <= 0; dz++) {
-                    BlockPos at = pos.offset(dx, dy, dz);
-                    BlockState state = level.getBlockState(at);
-                    if (state.getBlock() instanceof FireboxBlock firebox) {
-                        firebox.updateFormed(level, at, state);
+        REFRESHING.set(true);
+        try {
+            // A block may sit in several candidate cubes at once, complete and
+            // incomplete. Decide each firebox once, from whether it belongs to
+            // any complete cube, so the last write never undoes an earlier one.
+            Set<BlockPos> touched = new LinkedHashSet<>(64);
+            for (int dx = -1; dx <= 0; dx++) {
+                for (int dy = -1; dy <= 0; dy++) {
+                    for (int dz = -1; dz <= 0; dz++) {
+                        BlockPos corner = pos.offset(dx, dy, dz);
+                        for (int x = 0; x <= 1; x++) {
+                            for (int y = 0; y <= 1; y++) {
+                                for (int z = 0; z <= 1; z++) {
+                                    touched.add(corner.offset(x, y, z));
+                                }
+                            }
+                        }
                     }
                 }
             }
+            for (BlockPos at : touched) {
+                applyShell(level, at);
+            }
+        } finally {
+            REFRESHING.set(false);
+        }
+    }
+
+    /** Writes {@link #FORMED} and {@link #MASTER} on one firebox to match its cube. */
+    private static void applyShell(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof FireboxBlock)) {
+            return;
+        }
+        BlockPos origin = canonicalOrigin(level, pos);
+        boolean formed = origin != null;
+        boolean master = formed && pos.equals(origin);
+        if (state.getValue(FORMED) != formed || state.getValue(MASTER) != master) {
+            level.setBlock(pos, state.setValue(FORMED, formed).setValue(MASTER, master), Block.UPDATE_CLIENTS);
         }
     }
 
     /**
-     * The min corner of a complete shell around {@code pos}, or null when the
-     * firebox stands alone. The firebox may sit at any of the eight corners.
+     * The min corner of the complete 2x2x2 cube {@code pos} belongs to, or null
+     * when the firebox stands alone. Overlapping cubes resolve to the smallest
+     * corner, so every block of one furnace agrees on the same master.
      */
-    public static BlockPos shellOrigin(Level level, BlockPos pos) {
+    public static BlockPos canonicalOrigin(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        BlockPos best = null;
         for (int dx = -1; dx <= 0; dx++) {
             for (int dy = -1; dy <= 0; dy++) {
                 for (int dz = -1; dz <= 0; dz++) {
                     BlockPos corner = pos.offset(dx, dy, dz);
-                    if (shellComplete(level, corner, pos)) {
-                        return corner;
+                    if (!cubeComplete(level, corner)) {
+                        continue;
+                    }
+                    if (best == null || corner.compareTo(best) < 0) {
+                        best = corner;
                     }
                 }
             }
         }
-        return null;
+        return best;
     }
 
-    private static boolean shellComplete(Level level, BlockPos corner, BlockPos fireboxPos) {
+    private static boolean cubeComplete(net.minecraft.world.level.BlockGetter level, BlockPos corner) {
         for (int x = 0; x <= 1; x++) {
             for (int y = 0; y <= 1; y++) {
                 for (int z = 0; z <= 1; z++) {
-                    BlockPos p = corner.offset(x, y, z);
-                    if (p.equals(fireboxPos)) continue;
-                    if (!level.getBlockState(p).is(ModBlocks.FIREBOX_BRICK.get())) {
+                    if (!level.getBlockState(corner.offset(x, y, z)).is(ModBlocks.FIREBOX.get())) {
                         return false;
                     }
                 }
             }
         }
         return true;
-    }
-
-    /** Fills the empty slots of the best-fitting 2x2x2 shell with firebricks. */
-    private ItemInteractionResult buildShell(Level level, BlockPos pos, Player player, ItemStack stack) {
-        BlockPos best = null;
-        int bestBricks = -1;
-        for (int dx = -1; dx <= 0; dx++) {
-            for (int dy = -1; dy <= 0; dy++) {
-                for (int dz = -1; dz <= 0; dz++) {
-                    BlockPos corner = pos.offset(dx, dy, dz);
-                    int bricks = 0;
-                    boolean fits = true;
-                    for (int x = 0; x <= 1 && fits; x++) {
-                        for (int y = 0; y <= 1 && fits; y++) {
-                            for (int z = 0; z <= 1 && fits; z++) {
-                                BlockPos p = corner.offset(x, y, z);
-                                if (p.equals(pos)) continue;
-                                BlockState at = level.getBlockState(p);
-                                if (at.is(ModBlocks.FIREBOX_BRICK.get())) {
-                                    bricks++;
-                                } else if (!at.canBeReplaced()) {
-                                    fits = false;
-                                }
-                            }
-                        }
-                    }
-                    if (fits && bricks > bestBricks) {
-                        bestBricks = bricks;
-                        best = corner;
-                    }
-                }
-            }
-        }
-        if (best == null) {
-            player.displayClientMessage(Component.translatable("message.samogon.firebox.no_shell"), true);
-            return ItemInteractionResult.SUCCESS;
-        }
-        for (int x = 0; x <= 1; x++) {
-            for (int y = 0; y <= 1; y++) {
-                for (int z = 0; z <= 1; z++) {
-                    BlockPos p = best.offset(x, y, z);
-                    if (p.equals(pos) || level.getBlockState(p).is(ModBlocks.FIREBOX_BRICK.get())) continue;
-                    if (stack.isEmpty() && !player.getAbilities().instabuild) {
-                        return ItemInteractionResult.SUCCESS;
-                    }
-                    if (!player.getAbilities().instabuild) stack.shrink(1);
-                    level.setBlock(p, ModBlocks.FIREBOX_BRICK.get().defaultBlockState(), Block.UPDATE_ALL);
-                }
-            }
-        }
-        level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.6f, 1.0f);
-        return ItemInteractionResult.SUCCESS;
     }
 
     @Override
@@ -240,9 +245,6 @@ public final class FireboxBlock extends Block implements EntityBlock {
         }
         if (stack.is(ModItems.BELLOWS.get())) {
             return blowBellows(level, pos, player, firebox);
-        }
-        if (stack.is(ModBlocks.FIREBOX_BRICK_ITEM.get())) {
-            return buildShell(level, pos, player, stack);
         }
         if (FireboxBlockEntity.isFuel(stack)) {
             ItemStack slot = firebox.inventory().getItem(FireboxBlockEntity.SLOT_FUEL);
@@ -302,11 +304,7 @@ public final class FireboxBlock extends Block implements EntityBlock {
                     Component.translatable("heat.samogon.damper." + damper)), true);
             return InteractionResult.SUCCESS;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(new SimpleMenuProvider(
-                    (id, inventory, p) -> FireboxMenu.server(id, inventory, firebox),
-                    Component.translatable("block.samogon.firebox")));
-        }
+        firebox.openMenu(player);
         return InteractionResult.SUCCESS;
     }
 
@@ -335,11 +333,7 @@ public final class FireboxBlock extends Block implements EntityBlock {
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
         List<ItemStack> drops = new ArrayList<>(super.getDrops(state, builder));
         if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof FireboxBlockEntity firebox) {
-            for (ItemStack fuel : firebox.inventory().getItems()) {
-                if (!fuel.isEmpty()) {
-                    drops.add(fuel.copy());
-                }
-            }
+            drops.addAll(firebox.ownContents());
         }
         return drops;
     }
