@@ -17,8 +17,8 @@ import java.util.Locale;
  * The heat valve as a piece of the workshop drawn on a cooper's ledger page.
  *
  * <p>The page - the oak frame, the iron pipe cut open with the brass valve body
- * across it, the bolt collars, the thermometer housing and the dial for the
- * handwheel - is baked into {@code textures/gui/valve_panel.png} by
+ * across it, the bolt collars, the thermometer housing and the dimple the
+ * handwheel sits in - is baked into {@code textures/gui/valve_panel.png} by
  * {@code tools/GenerateValveGui.java}. Only the live parts are painted here: the
  * heat glowing in the two bores, the mercury column, the mark where the target
  * is set and the handwheel itself, which is turned with the mouse.</p>
@@ -83,6 +83,10 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     private static final int BRASS_DARK = 0xFF7A582A;
     private static final int MERCURY = 0xFFB8301F;
     private static final int MERCURY_HI = 0xFFE4644C;
+    /** The handwheel is plain yellow, so it reads as a wheel and not a collar. */
+    private static final int YELLOW = 0xFFE9C755;
+    private static final int YELLOW_HI = 0xFFF8E38F;
+    private static final int YELLOW_DARK = 0xFF8A6A1E;
     private static final int GREEN = 0xFF4C6438;
     private static final int AMBER = 0xFFE4913C;
     private static final int AMBER_HI = 0xFFFFD36A;
@@ -171,27 +175,23 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     }
 
     /**
-     * The handwheel, painted into the baked dial. It turns with the target: the
-     * four spokes carry the eye, and the red mark on the rim points at the
-     * tick the valve is set to.
+     * The handwheel, painted into the page. Plain yellow, with nothing drawn
+     * around it: four spokes carry the eye, and the red mark on the outer edge
+     * says where the valve is set.
      */
     private void drawWheel(GuiGraphics graphics, int x, int y) {
         int cx = x + WHEEL_CX;
         int cy = y + WHEEL_CY;
         double angle = shownAngle();
 
-        ring(graphics, cx, cy, WHEEL_R, WHEEL_R - 1, BRASS_DARK);
-        ring(graphics, cx, cy, WHEEL_R - 1, WHEEL_R - 4, BRASS);
-        // A lighter inner edge gives the casting some form without shading.
-        ring(graphics, cx, cy, WHEEL_R - 4, WHEEL_R - 5, BRASS_DARK);
+        ring(graphics, cx, cy, WHEEL_R, WHEEL_R - 4, YELLOW);
         for (int spoke = 0; spoke < 4; spoke++) {
-            line(graphics, cx, cy, angle + spoke * 90.0, 5, WHEEL_R - 3, BRASS, 3);
+            line(graphics, cx, cy, angle + spoke * 90.0, 4, WHEEL_R - 3, YELLOW, 3);
         }
-        // The index mark crosses the rim, so it can be read against the ticks.
-        line(graphics, cx, cy, angle, 11, WHEEL_R + 2, MERCURY, 3);
-        disc(graphics, cx, cy, 4, BRASS_DARK);
-        disc(graphics, cx, cy, 3, BRASS_HI);
-        graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, BRASS_DARK);
+        // The index mark crosses the rim, one red dab pointing at the setting.
+        line(graphics, cx, cy, angle, WHEEL_R - 4, WHEEL_R + 1, MERCURY, 3);
+        disc(graphics, cx, cy, 3, YELLOW_DARK);
+        disc(graphics, cx, cy, 2, YELLOW_HI);
     }
 
     /** A radial mark, one two-pixel dab per pixel of radius. */
