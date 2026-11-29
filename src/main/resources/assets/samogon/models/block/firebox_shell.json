@@ -1,34 +1,36 @@
 {
 	"format_version": "26.3",
-	"credit": "Original voxel geometry and pixel textures for Moonshiner; firebox casing by Moonshiner",
+	"credit": "Original voxel geometry and pixel textures for Moonshiner; furnace casing by Moonshiner",
 	"parent": "minecraft:block/block",
 	"ambientocclusion": false,
 	"textures": {
-		"iron": "samogon:block/materials/iron",
-		"iron_dark": "samogon:block/materials/iron_dark",
-		"particle": "samogon:block/materials/iron"
+		"stone": "samogon:block/materials/stone",
+		"stone_dark": "samogon:block/materials/stone_dark",
+		"particle": "samogon:block/materials/stone"
 	},
 	"elements": [
 		{
-			"from": [0.01, 0, 0.01], "to": [15.99, 15, 15.99],
+			"from": [0, 0, 0],
+			"to": [16, 1, 16],
 			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#iron"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#iron"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#iron"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#iron"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#iron"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#iron"}
+				"north": {"uv": [0, 0, 16, 16], "texture": "#stone_dark"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#stone_dark"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#stone_dark"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#stone_dark"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#stone_dark"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#stone_dark"}
 			}
 		},
 		{
-			"from": [0.01, 15, 0.01], "to": [15.99, 16, 15.99],
+			"from": [0, 1, 0],
+			"to": [16, 16, 16],
 			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#iron_dark"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#iron_dark"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#iron_dark"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#iron_dark"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#iron_dark"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#iron_dark"}
+				"north": {"uv": [0, 0, 16, 16], "texture": "#stone"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#stone"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#stone"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#stone"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#stone"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#stone"}
 			}
 		}
 	],

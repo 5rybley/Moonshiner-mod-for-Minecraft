@@ -31,6 +31,7 @@ public final class ClientSetup {
             MenuScreens.register(ModMenus.BREWERY.get(), BreweryScreen::new);
             MenuScreens.register(ModMenus.BANYA_STOVE.get(), BanyaStoveScreen::new);
             MenuScreens.register(ModMenus.FIREBOX.get(), FireboxScreen::new);
+            MenuScreens.register(ModMenus.HEAT_VALVE.get(), HeatValveScreen::new);
         });
     }
 

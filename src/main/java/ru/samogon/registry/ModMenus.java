@@ -11,6 +11,7 @@ import ru.samogon.menu.AgingBarrelMenu;
 import ru.samogon.menu.BanyaStoveMenu;
 import ru.samogon.menu.BreweryMenu;
 import ru.samogon.menu.FireboxMenu;
+import ru.samogon.menu.HeatValveMenu;
 import ru.samogon.menu.ProcessMenu;
 
 /** Container menus for the processing machines. */
@@ -41,6 +42,10 @@ public final class ModMenus {
     public static final RegistryObject<MenuType<FireboxMenu>> FIREBOX =
             MENUS.register("firebox", () -> IForgeMenuType.create((id, inventory, data) ->
                     FireboxMenu.client(id, inventory, data.readBlockPos())));
+
+    public static final RegistryObject<MenuType<HeatValveMenu>> HEAT_VALVE =
+            MENUS.register("heat_valve", () -> IForgeMenuType.create((id, inventory, data) ->
+                    HeatValveMenu.client(id, inventory, data.readBlockPos())));
 
     private ModMenus() {}
 }
