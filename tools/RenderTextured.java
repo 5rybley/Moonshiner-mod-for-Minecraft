@@ -38,12 +38,17 @@ public final class RenderTextured {
     private static final Pattern FACE = Pattern.compile(
             "\"(north|south|east|west|up|down)\"\\s*:\\s*\\{([^}]*)}");
     private static final Pattern TEX = Pattern.compile("\"texture\"\\s*:\\s*\"#(\\w+)\"");
+    private static final Pattern UV = Pattern.compile("\"uv\"\\s*:\\s*\\[([^\\]]+)\\]");
     private static final Pattern MATERIAL = Pattern.compile("\"(\\w+)\"\\s*:\\s*\"samogon:block/materials/(\\w+)\"");
 
-    private record Box(double x, double y, double z, double X, double Y, double Z, Map<String, String> faces) {}
+    /** A face of a box: its tile and the rectangle of that tile it wears. */
+    private record Face(String tile, double u0, double v0, double u1, double v1) {}
 
-    /** One painted quad: four corners and the tile that goes on it. */
-    private record Quad(double[][] corners, String tile, double light) {}
+    private record Box(double x, double y, double z, double X, double Y, double Z,
+                       Map<String, Face> faces) {}
+
+    /** One painted quad: four corners and the tile rectangle that goes on it. */
+    private record Quad(double[][] corners, Face face, double light) {}
 
     public static void main(String[] args) throws Exception {
         Path model = Path.of(args.length > 0 ? args[0] : "models/block/firebox.json");
@@ -61,8 +66,11 @@ public final class RenderTextured {
 
         List<Quad> quads = new ArrayList<>();
         for (Box box : boxes) {
-            for (Map.Entry<String, String> face : box.faces.entrySet()) {
-                quads.add(quad(box, face.getKey(), materials.getOrDefault(face.getValue(), "stone")));
+            for (Map.Entry<String, Face> face : box.faces.entrySet()) {
+                Face worn = face.getValue();
+                quads.add(quad(box, face.getKey(),
+                        new Face(materials.getOrDefault(worn.tile(), "stone"),
+                                worn.u0(), worn.v0(), worn.u1(), worn.v1())));
             }
         }
 
@@ -108,13 +116,27 @@ public final class RenderTextured {
                 continue;
             }
             double[] b = vec(to.group(1));
-            Map<String, String> faces = new LinkedHashMap<>();
+            Map<String, Face> faces = new LinkedHashMap<>();
             Matcher face = FACE.matcher(chunk);
             while (face.find()) {
-                Matcher tex = TEX.matcher(face.group(2));
-                if (tex.find()) {
-                    faces.put(face.group(1), tex.group(1));
+                String body = face.group(2);
+                Matcher tex = TEX.matcher(body);
+                if (!tex.find()) {
+                    continue;
                 }
+                double u0 = 0;
+                double v0 = 0;
+                double u1 = TILE;
+                double v1 = TILE;
+                Matcher uv = UV.matcher(body);
+                if (uv.find()) {
+                    double[] rect = parse(uv.group(1));
+                    u0 = rect[0];
+                    v0 = rect[1];
+                    u1 = rect[2];
+                    v1 = rect[3];
+                }
+                faces.put(face.group(1), new Face(tex.group(1), u0, v0, u1, v1));
             }
             boxes.add(new Box(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]),
                     Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]), faces));
@@ -135,6 +157,16 @@ public final class RenderTextured {
         return out;
     }
 
+    /** Four numbers of a uv rectangle: u0, v0, u1, v1 in tile pixels. */
+    private static double[] parse(String body) {
+        String[] parts = body.split(",");
+        double[] out = new double[4];
+        for (int i = 0; i < 4; i++) {
+            out[i] = Double.parseDouble(parts[i].trim());
+        }
+        return out;
+    }
+
     private static double[] vec(String text) {
         Matcher m = VEC.matcher(text.trim());
         String body = m.matches() ? m.group(1) : text;
@@ -147,20 +179,20 @@ public final class RenderTextured {
     }
 
     /** Corners of one face, in the order (s, t) = (0,1) (1,1) (1,0) (0,0). */
-    private static Quad quad(Box b, String dir, String tile) {
+    private static Quad quad(Box b, String dir, Face face) {
         return switch (dir) {
             case "north" -> new Quad(new double[][]{
-                    {b.x, b.Y, b.z}, {b.X, b.Y, b.z}, {b.X, b.y, b.z}, {b.x, b.y, b.z}}, tile, 0.72);
+                    {b.x, b.Y, b.z}, {b.X, b.Y, b.z}, {b.X, b.y, b.z}, {b.x, b.y, b.z}}, face, 0.72);
             case "south" -> new Quad(new double[][]{
-                    {b.X, b.Y, b.Z}, {b.x, b.Y, b.Z}, {b.x, b.y, b.Z}, {b.X, b.y, b.Z}}, tile, 0.86);
+                    {b.X, b.Y, b.Z}, {b.x, b.Y, b.Z}, {b.x, b.y, b.Z}, {b.X, b.y, b.Z}}, face, 0.86);
             case "east" -> new Quad(new double[][]{
-                    {b.X, b.Y, b.z}, {b.X, b.Y, b.Z}, {b.X, b.y, b.Z}, {b.X, b.y, b.z}}, tile, 0.9);
+                    {b.X, b.Y, b.z}, {b.X, b.Y, b.Z}, {b.X, b.y, b.Z}, {b.X, b.y, b.z}}, face, 0.9);
             case "west" -> new Quad(new double[][]{
-                    {b.x, b.Y, b.Z}, {b.x, b.Y, b.z}, {b.x, b.y, b.z}, {b.x, b.y, b.Z}}, tile, 0.68);
+                    {b.x, b.Y, b.Z}, {b.x, b.Y, b.z}, {b.x, b.y, b.z}, {b.x, b.y, b.Z}}, face, 0.68);
             case "up" -> new Quad(new double[][]{
-                    {b.x, b.Y, b.z}, {b.x, b.Y, b.Z}, {b.X, b.Y, b.Z}, {b.X, b.Y, b.z}}, tile, 1.0);
+                    {b.x, b.Y, b.z}, {b.x, b.Y, b.Z}, {b.X, b.Y, b.Z}, {b.X, b.Y, b.z}}, face, 1.0);
             default -> new Quad(new double[][]{
-                    {b.x, b.y, b.Z}, {b.x, b.y, b.z}, {b.X, b.y, b.z}, {b.X, b.y, b.Z}}, tile, 0.5);
+                    {b.x, b.y, b.Z}, {b.x, b.y, b.z}, {b.X, b.y, b.z}, {b.X, b.y, b.Z}}, face, 0.5);
         };
     }
 
@@ -194,7 +226,7 @@ public final class RenderTextured {
                 s[i] = i == 0 || i == 3 ? 0 : 1;
                 t[i] = i < 2 ? 1 : 0;
             }
-            BufferedImage tile = tiles.get(quad.tile);
+            BufferedImage tile = tiles.get(quad.face.tile());
             if (tile == null) {
                 continue;
             }
@@ -202,7 +234,7 @@ public final class RenderTextured {
                 int a = 0;
                 int b = triangle + 1;
                 int c = triangle + 2;
-                raster(image, depth, w, h, projected, s, t, tile, quad.light, a, b, c);
+                raster(image, depth, w, h, projected, s, t, tile, quad.face, quad.light, a, b, c);
             }
         }
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -211,7 +243,7 @@ public final class RenderTextured {
 
     private static void raster(BufferedImage image, float[] depth, int w, int h,
                                double[][] p, double[] s, double[] t,
-                               BufferedImage tile, double light, int ia, int ib, int ic) {
+                               BufferedImage tile, Face face, double light, int ia, int ib, int ic) {
         double[] a = p[ia];
         double[] b = p[ib];
         double[] c = p[ic];
@@ -240,9 +272,14 @@ public final class RenderTextured {
                 }
                 double u = wa * s[ia] + wb * s[ib] + wc * s[ic];
                 double v = wa * t[ia] + wb * t[ib] + wc * t[ic];
-                int tx = (int) Math.floor((u % 1.0 + 1.0) % 1.0 * TILE);
-                int ty = (int) Math.floor((v % 1.0 + 1.0) % 1.0 * TILE);
-                Color color = new Color(tile.getRGB(Math.min(TILE - 1, tx), Math.min(TILE - 1, ty)));
+                // The face's own rectangle of the tile: u across, v downward
+                // from the top of the face, the way the model file writes it.
+                double txPos = face.u0 + u * (face.u1 - face.u0);
+                double tyPos = face.v0 + (1.0 - v) * (face.v1 - face.v0);
+                int tx = (int) Math.floor(txPos);
+                int ty = (int) Math.floor(tyPos);
+                Color color = new Color(tile.getRGB(Math.max(0, Math.min(TILE - 1, tx)),
+                        Math.max(0, Math.min(TILE - 1, ty))));
                 image.setRGB(px, py, new Color(clamp(color.getRed() * light),
                         clamp(color.getGreen() * light), clamp(color.getBlue() * light)).getRGB());
                 depth[index] = (float) d;

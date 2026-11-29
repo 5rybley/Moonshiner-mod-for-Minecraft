@@ -49,6 +49,12 @@ public final class GenerateMaterials {
         pipe("copper_pipe", 0);
         pipe("copper_pipe_dark", -2);
 
+        // Cast copper, in the pipe's family: the valve body and its wheel are
+        // one casting, so they wear a flat plate instead of the tube ramp,
+        // which would repeat with every voxel row of the wheel.
+        metal("copper_cast", 0xC65A1E, 0xD96D28, 0xB04C17, 0x9A4113, 0xF2A05A, 2);
+        metal("copper_cast_dark", 0x9E4315, 0xB0501A, 0x8A3A11, 0x742F0C, 0xD07C3A, 1);
+
         metal("copper", 0xB96B39, 0xC97B45, 0xA95E30, 0x96522A, 0xE3A873, 2);
         metal("copper_dark", 0x8C4C26, 0x9A5729, 0x7E4321, 0x6D391B, 0xC08450, 1);
         metal("copper_light", 0xCE7F4A, 0xDD9059, 0xBE713F, 0xAC6335, 0xF0BE8C, 2);
