@@ -135,7 +135,7 @@ public final class GenerateMaterials {
 
     /** Seven tones of heat-pipe copper, deepest first. */
     private static final int[] PIPE_TONES = {
-            0x5A2A12, 0x6F3718, 0x83421D, 0x96501F, 0xA85E29, 0xBA6E35, 0xCC8346};
+            0x8A3510, 0xA0400F, 0xB44A12, 0xC75816, 0xD8681C, 0xE87D27, 0xF59B4C};
 
     /**
      * How bright each column of the tile is. The peak sits left of centre and
@@ -143,7 +143,7 @@ public final class GenerateMaterials {
      * a lit tube looks like. The model maps the whole tile onto each face, so
      * the tube is shaded across its width without a single extra polygon.
      */
-    private static final int[] PIPE_RAMP = {2, 2, 3, 3, 4, 4, 5, 4, 4, 4, 4, 3, 3, 3, 2, 2};
+    private static final int[] PIPE_RAMP = {2, 2, 3, 4, 5, 6, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2};
 
     /**
      * Rolled copper tubing: a cylinder ramp, vertical bands of the sheet, two
@@ -172,15 +172,24 @@ public final class GenerateMaterials {
                 image.setRGB(x, y, pipeTone(tone));
             }
         }
-        // A couple of darker runs where the roll overlaps itself.
-        for (int i = 0; i < 3; i++) {
+        // One or two darker runs where the roll overlaps itself, kept short so
+        // the tile does not turn into wood grain.
+        for (int i = 0; i < 2; i++) {
             int x = 1 + random.nextInt(SIZE - 2);
             int y0 = random.nextInt(SIZE);
-            int length = 5 + random.nextInt(6);
+            int length = 3 + random.nextInt(3);
             for (int step = 0; step < length; step++) {
                 image.setRGB(x, Math.floorMod(y0 + step, SIZE), pipeTone(column[x] - 1));
             }
         }
+        // The polished band: a vertical specular streak on the lit side, the
+        // one thing wood never has.
+        int sx = 4 + random.nextInt(3);
+        int sy = random.nextInt(SIZE - 4);
+        for (int step = 0; step < 3; step++) {
+            image.setRGB(sx, sy + step, pipeTone(6));
+        }
+        image.setRGB(sx, sy + 3, pipeTone(5));
         // Two glints on the lit side, two pits in the shaded one.
         for (int i = 0; i < 2; i++) {
             int x = 3 + random.nextInt(4);

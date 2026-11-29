@@ -72,8 +72,8 @@ public final class RenderTextured {
         g.setColor(new Color(0x0f0e0c));
         g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
 
-        render(g, quads, tiles, 12, 0, cell, cell, false, 16.0);
-        render(g, quads, tiles, cell + 24, 0, cell, cell, true, 16.0);
+        render(g, quads, tiles, 12, 0, cell, cell, false, 8.0);
+        render(g, quads, tiles, cell + 24, 0, cell, cell, true, 8.0);
 
         g.setFont(new Font("Segoe UI", Font.BOLD, 16));
         g.setColor(new Color(0xd9c9a8));
