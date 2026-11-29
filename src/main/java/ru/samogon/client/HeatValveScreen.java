@@ -59,10 +59,12 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     /** The full scale of the gauge: the large furnace's blazing fire. */
     private static final double GAUGE_MAX = 1.4;
 
-    /** The dial and the handwheel drawn inside it. */
+    /** The handwheel, big enough to grab, and its hit test. */
     private static final int WHEEL_CX = 132;
-    private static final int WHEEL_CY = 66;
-    private static final int WHEEL_R = 19;
+    private static final int WHEEL_CY = 64;
+    private static final int WHEEL_R = 24;
+    /** Thickness of the rim, from the outside in. */
+    private static final int RIM = 5;
     /** Empty sits at -135 degrees from the top, full at +135, clockwise. */
     private static final double SWEEP_START = -135.0;
     private static final double SWEEP = 270.0;
@@ -83,10 +85,15 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     private static final int BRASS_DARK = 0xFF7A582A;
     private static final int MERCURY = 0xFFB8301F;
     private static final int MERCURY_HI = 0xFFE4644C;
-    /** The handwheel is plain yellow, so it reads as a wheel and not a collar. */
-    private static final int YELLOW = 0xFFE9C755;
-    private static final int YELLOW_HI = 0xFFF8E38F;
-    private static final int YELLOW_DARK = 0xFF8A6A1E;
+    /**
+     * The handwheel is cast copper: a warm orange-brown, five tones from the
+     * deep shade under the rim to the specular streak on its top edge.
+     */
+    private static final int COPPER_DARK = 0xFF6B3512;
+    private static final int COPPER_LO = 0xFF8E4B1E;
+    private static final int COPPER = 0xFFB87333;
+    private static final int COPPER_HI = 0xFFDA9B5E;
+    private static final int COPPER_SHEEN = 0xFFF4C892;
     private static final int GREEN = 0xFF4C6438;
     private static final int AMBER = 0xFFE4913C;
     private static final int AMBER_HI = 0xFFFFD36A;
@@ -175,23 +182,44 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     }
 
     /**
-     * The handwheel, painted into the page. Plain yellow, with nothing drawn
-     * around it: four spokes carry the eye, and the red mark on the outer edge
-     * says where the valve is set.
+     * The handwheel, painted into the page. Cast copper, lit from the upper
+     * left: the rim catches a bright edge and a glint on top, the spokes carry
+     * a light side and a shade side, and the hub is a raised boss. The red mark
+     * on the rim says where the valve is set.
      */
     private void drawWheel(GuiGraphics graphics, int x, int y) {
         int cx = x + WHEEL_CX;
         int cy = y + WHEEL_CY;
         double angle = shownAngle();
 
-        ring(graphics, cx, cy, WHEEL_R, WHEEL_R - 4, YELLOW);
+        ring(graphics, cx, cy, WHEEL_R, WHEEL_R - RIM, COPPER);
+        // Round the outside: a lit edge uphill, the glint where the casting is
+        // polished, and shade downhill.
+        arc(graphics, cx, cy, WHEEL_R - 1, -172, -18, COPPER_HI, 1);
+        arc(graphics, cx, cy, WHEEL_R - 2, -146, -56, COPPER_SHEEN, 1);
+        arc(graphics, cx, cy, WHEEL_R - 3, 26, 154, COPPER_LO, 1);
+        // The inner edge turns down into the spokes, so it is the darkest part.
+        arc(graphics, cx, cy, WHEEL_R - RIM, 8, 172, COPPER_DARK, 1);
+
         for (int spoke = 0; spoke < 4; spoke++) {
-            line(graphics, cx, cy, angle + spoke * 90.0, 4, WHEEL_R - 3, YELLOW, 3);
+            double bearing = angle + spoke * 90.0;
+            line(graphics, cx, cy, bearing, 5, WHEEL_R - RIM + 1, COPPER, 4);
+            line(graphics, cx - 1, cy - 1, bearing, 8, WHEEL_R - RIM - 1, COPPER_HI, 2);
+            line(graphics, cx + 1, cy + 1, bearing, 9, WHEEL_R - RIM, COPPER_LO, 2);
         }
-        // The index mark crosses the rim, one red dab pointing at the setting.
-        line(graphics, cx, cy, angle, WHEEL_R - 4, WHEEL_R + 1, MERCURY, 3);
-        disc(graphics, cx, cy, 3, YELLOW_DARK);
-        disc(graphics, cx, cy, 2, YELLOW_HI);
+
+        // A boss: dark collar, bright face, one specular pixel at the high
+        // corner. Offsetting each disc up and left is what makes it read as
+        // raised rather than drawn.
+        disc(graphics, cx, cy, 7, COPPER_DARK);
+        disc(graphics, cx, cy, 6, COPPER_LO);
+        disc(graphics, cx - 1, cy - 1, 5, COPPER);
+        disc(graphics, cx - 2, cy - 2, 2, COPPER_HI);
+        disc(graphics, cx - 3, cy - 3, 1, COPPER_SHEEN);
+
+        // The index mark sits on the rim and carries a bright tip.
+        line(graphics, cx, cy, angle, WHEEL_R - RIM, WHEEL_R + 1, MERCURY, 3);
+        line(graphics, cx, cy, angle, WHEEL_R + 1, WHEEL_R + 1, MERCURY_HI, 3);
     }
 
     /** A radial mark, one two-pixel dab per pixel of radius. */
@@ -205,6 +233,19 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
             int px = cx + (int) Math.round(dx * r);
             int py = cy + (int) Math.round(dy * r);
             graphics.fill(px - pad, py - pad, px - pad + width, py - pad + width, color);
+        }
+    }
+
+    /** A one-pixel arc, one dab per degree, where 0 is up and 90 is right. */
+    private void arc(GuiGraphics graphics, int cx, int cy, double radius,
+                     double from, double to, int color, int width) {
+        int steps = Math.max(1, (int) Math.abs(Math.round(to - from)));
+        for (int i = 0; i <= steps; i++) {
+            double degrees = from + (to - from) * i / (double) steps;
+            double rad = Math.toRadians(degrees);
+            int px = cx + (int) Math.round(Math.sin(rad) * radius);
+            int py = cy - (int) Math.round(Math.cos(rad) * radius);
+            graphics.fill(px, py, px + width, py + width, color);
         }
     }
 
