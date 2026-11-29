@@ -17,14 +17,16 @@ import ru.samogon.registry.ModBlocks;
 import ru.samogon.registry.ModMenus;
 
 /**
- * The firebox interface: the fuel slots, the damper lever and the player
- * inventory. The small furnace shows a single slot, the large one all four; the
- * lever writes the damper position straight back to the block entity.
+ * The firebox interface: one fuel slot in the hearth, the damper lever and the
+ * player inventory.
+ *
+ * <p>The large furnace has a single slot as well - eight fireboxes share one
+ * fire, so four of them used to starve while one burned alone. The lever writes
+ * the damper position straight back to the block entity.</p>
  */
 public final class FireboxMenu extends AbstractContainerMenu {
     public static final int FUEL_X = 28;
-    public static final int FUEL_Y = 20;
-    public static final int FUEL_STEP = 18;
+    public static final int FUEL_Y = 68;
     public static final int PLAYER_INV_X = 9;
     public static final int PLAYER_INV_Y = 130;
     public static final int HOTBAR_Y = 184;
@@ -45,23 +47,12 @@ public final class FireboxMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.firebox = firebox;
 
-        for (int i = 0; i < FireboxBlockEntity.SLOT_COUNT; i++) {
-            final int index = i;
-            addSlot(new Slot(container, i, fuelX(i), fuelY(i)) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return (index == FireboxBlockEntity.SLOT_FUEL || formed())
-                            && FireboxBlockEntity.isFuel(stack);
-                }
-
-                @Override
-                public boolean isActive() {
-                    // The small furnace only ever uses the first slot; the
-                    // others appear once the 2x2x2 shell has formed.
-                    return index == FireboxBlockEntity.SLOT_FUEL || formed();
-                }
-            });
-        }
+        addSlot(new Slot(container, FireboxBlockEntity.SLOT_FUEL, FUEL_X, FUEL_Y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return FireboxBlockEntity.isFuel(stack);
+            }
+        });
 
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
@@ -74,16 +65,6 @@ public final class FireboxMenu extends AbstractContainerMenu {
                     PLAYER_INV_X + column * 18, HOTBAR_Y));
         }
         addDataSlots(data);
-    }
-
-    /** X of fuel slot {@code index}, laid out as a two-column tray. */
-    public static int fuelX(int index) {
-        return FUEL_X + (index % 2) * FUEL_STEP;
-    }
-
-    /** Y of fuel slot {@code index}. */
-    public static int fuelY(int index) {
-        return FUEL_Y + (index / 2) * FUEL_STEP;
     }
 
     public static FireboxMenu server(int id, Inventory playerInventory, FireboxBlockEntity firebox) {

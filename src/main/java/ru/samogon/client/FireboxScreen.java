@@ -1,12 +1,13 @@
 package ru.samogon.client;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import ru.samogon.block.FireboxBlockEntity;
 import ru.samogon.menu.FireboxMenu;
 import ru.samogon.process.Heat;
 import ru.samogon.registry.ModBlocks;
@@ -14,45 +15,71 @@ import ru.samogon.registry.ModBlocks;
 import java.util.Locale;
 
 /**
- * The firebox on a cooper's ledger page: the fuel tray, the mercury gauge that
- * shows how hot the fire is running, the damper rail and the readouts.
+ * The firebox as a furnace drawn on a cooper's ledger page.
  *
- * <p>The page is painted in code rather than baked into a texture, so the panel
- * needs no art to work. The live parts are the mercury column, the damper knob
- * and the numbers; the fuel slots are framed for however many the furnace has
- * (one for the small furnace, four once the 2x2x2 shell is built).</p>
+ * <p>The page itself - the oak frame, the stone hearth with its arched firehole
+ * and bar grate, the brass thermometer housing and the damper rail - is baked
+ * into {@code textures/gui/firebox_panel.png} by
+ * {@code tools/GenerateFireboxGui.java}, exactly like {@code banya_panel.png} is
+ * baked for the stove. Only the live parts are painted here: the flame, the
+ * mercury column, the two risk marks, the lever knob, the numbers and the size
+ * of the furnace. Every label sits on its own row, so nothing can overlap at any
+ * GUI scale.</p>
  */
 public final class FireboxScreen extends AbstractContainerScreen<FireboxMenu> {
-    private static final int IMAGE_W = 176;
+    private static final int IMAGE_W = 180;
     private static final int IMAGE_H = 214;
 
-    /** Interior of the mercury tube. */
-    private static final int GAUGE_X = 132;
-    private static final int GAUGE_W = 14;
-    private static final int GAUGE_TOP = 20;
-    private static final int GAUGE_BASE = 64;
+    /** Drop shadow reaches four pixels past the panel, so the texture has a margin. */
+    private static final int MARGIN = 4;
+    private static final int PANEL_W = IMAGE_W + 2 * MARGIN;
+    private static final int PANEL_H = IMAGE_H + 2 * MARGIN;
+    private static final ResourceLocation PANEL =
+            ResourceLocation.fromNamespaceAndPath("samogon", "textures/gui/firebox_panel.png");
 
-    /** The full scale of the gauge: the large furnace's blazing flame. */
+    /**
+     * The baked arch, course by course, bottom first: {x, y, width, height}.
+     * The flame is clipped to these courses so it never spills onto the stone
+     * above the shoulders. Must stay in step with {@code GenerateFireboxGui}.
+     */
+    private static final int[][] ARCH = {
+            {14, 66, 46, 31},
+            {16, 61, 42, 5},
+            {19, 57, 36, 4},
+            {23, 54, 28, 3},
+            {28, 51, 18, 3},
+    };
+    /** Tallest the flame may burn, measured from the grate. */
+    private static final int FLAME_TOP = 48;
+    private static final int FLAME_BASE = 86;
+
+    /** The mercury column inside the baked glass tube. */
+    private static final int GAUGE_X = 77;
+    private static final int GAUGE_W = 8;
+    private static final int GAUGE_TOP = 36;
+    private static final int GAUGE_BASE = 91;
+    /** The risk marks live in the brass between the housing edge and the glass. */
+    private static final int MARK_X = 71;
+    private static final int MARK_W = 4;
+
+    /** The full scale of the gauge: the large furnace's blazing fire. */
     private static final double GAUGE_MAX = 1.4;
 
-    /** The damper rail and the brass knob that rides it. */
-    private static final int LEVER_X = 20;
-    private static final int LEVER_Y = 84;
-    private static final int LEVER_W = 112;
+    /** The baked damper rail and the brass knob that rides it. */
+    private static final int LEVER_X = 96;
+    private static final int LEVER_Y = 60;
+    private static final int LEVER_W = 72;
     private static final int KNOB_W = 10;
-    private static final int KNOB_H = 16;
-    private static final int KNOB_Y = 80;
+    private static final int KNOB_Y = 57;
+    private static final int KNOB_H = 18;
 
-    private static final int FUEL_BAR_X = 20;
-    private static final int FUEL_BAR_Y = 66;
-    private static final int FUEL_BAR_W = 96;
+    private static final int TEXT_X = 96;
+    private static final int READOUT_RIGHT = 167;
+    /** Breathing room between a readout label and its right-aligned value. */
+    private static final int READOUT_GAP = 5;
+    private static final int FUEL_BAR_Y = 88;
     private static final int FUEL_BAR_H = 5;
 
-    private static final int PANEL = 0xFFE3C89A;
-    private static final int PANEL_LIGHT = 0xFFF1DFBB;
-    private static final int FRAME = 0xFF6E351B;
-    private static final int WELL = 0xFF3A2415;
-    private static final int WELL_EDGE = 0xFF8A6A4B;
     private static final int INK = 0xFF352218;
     private static final int SOFT = 0xFF6B4E36;
     private static final int BRASS = 0xFFC09246;
@@ -60,10 +87,10 @@ public final class FireboxScreen extends AbstractContainerScreen<FireboxMenu> {
     private static final int BRASS_DARK = 0xFF7A582A;
     private static final int MERCURY = 0xFFB8301F;
     private static final int MERCURY_HI = 0xFFE4644C;
-    private static final int FLAME = 0xFFE4913C;
-    private static final int TRACK = 0xFF8A6A4B;
     private static final int GREEN = 0xFF4C6438;
     private static final int RED = 0xFF8E2E25;
+    private static final int TRACK = 0xFF8A6A48;
+    private static final int FLAME = 0xFFE4913C;
 
     private boolean dragging;
     /** Damper the player is dragging to, shown before the server answers. */
@@ -81,86 +108,92 @@ public final class FireboxScreen extends AbstractContainerScreen<FireboxMenu> {
         int x = leftPos;
         int y = topPos;
 
-        graphics.fill(x - 3, y - 3, x + IMAGE_W + 3, y + IMAGE_H + 3, 0x55000000);
-        graphics.fill(x, y, x + IMAGE_W, y + IMAGE_H, FRAME);
-        graphics.fill(x + 1, y + 1, x + IMAGE_W - 1, y + IMAGE_H - 1, PANEL_LIGHT);
-        graphics.fill(x + 2, y + 2, x + IMAGE_W - 2, y + IMAGE_H - 2, PANEL);
+        graphics.blit(PANEL, x - MARGIN, y - MARGIN, PANEL_W, PANEL_H,
+                0.0F, 0.0F, PANEL_W, PANEL_H, PANEL_W, PANEL_H);
 
-        graphics.renderItem(ModBlocks.FIREBOX.get().asItem().getDefaultInstance(), x + 8, y + 6);
+        graphics.renderItem(ModBlocks.FIREBOX.get().asItem().getDefaultInstance(), x + 9, y + 8);
         graphics.drawString(font, title.copy().withStyle(ChatFormatting.BOLD),
-                x + 30, y + 10, INK, false);
+                x + 34, y + 12, INK, false);
 
-        drawFuelWells(graphics, x, y);
-        drawFuelBar(graphics, x, y);
-        drawGauge(graphics, x, y);
-        drawLever(graphics, x, y);
+        // The fire goes under the baked arch, which is stamped back on top.
+        drawFire(graphics, x, y);
+        drawMercury(graphics, x, y);
+        drawMarks(graphics, x, y);
+        drawKnob(graphics, x, y);
         drawReadouts(graphics, x, y);
 
-        Component inventory = Component.translatable("gui.samogon.inventory");
-        graphics.drawString(font, inventory, x + IMAGE_W / 2 - font.width(inventory) / 2,
-                y + 118, SOFT, false);
+        centered(graphics, Component.translatable("gui.samogon.inventory"),
+                x + IMAGE_W / 2, y + 118, SOFT);
     }
 
-    /** A recessed well behind every fuel slot the furnace currently has. */
-    private void drawFuelWells(GuiGraphics graphics, int x, int y) {
-        int shown = menu.formed() ? FireboxBlockEntity.SLOT_COUNT : 1;
-        for (int i = 0; i < shown; i++) {
-            int wellX = x + FireboxMenu.fuelX(i) - 1;
-            int wellY = y + FireboxMenu.fuelY(i) - 1;
-            graphics.fill(wellX, wellY, wellX + 18, wellY + 18, WELL_EDGE);
-            graphics.fill(wellX + 1, wellY + 1, wellX + 17, wellY + 17, WELL);
-        }
-    }
-
-    /** How much fuel is left in the burning item, drawn as a small flame bar. */
-    private void drawFuelBar(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x + FUEL_BAR_X, y + FUEL_BAR_Y,
-                x + FUEL_BAR_X + FUEL_BAR_W, y + FUEL_BAR_Y + FUEL_BAR_H, TRACK);
+    /**
+     * Flames licking up from the baked grate, capped by the arch. The gradient is
+     * laid down once per arch course, each course scissored to its own opening, so
+     * the fire follows the masonry: full width at the grate, narrowing in the
+     * stepped shoulders, and never a lick of orange on the stone.
+     */
+    private void drawFire(GuiGraphics graphics, int x, int y) {
         int burn = menu.burnTime();
         int total = menu.burnTotal();
         if (burn <= 0 || total <= 0) {
             return;
         }
-        int filled = Math.max(1, Math.round(FUEL_BAR_W * Math.min(1.0F, burn / (float) total)));
-        graphics.fill(x + FUEL_BAR_X, y + FUEL_BAR_Y,
-                x + FUEL_BAR_X + filled, y + FUEL_BAR_Y + FUEL_BAR_H, FLAME);
+        float heat = Math.min(1.0F, burn / (float) total);
+        int base = y + FLAME_BASE;
+        int height = Math.max(4, Math.round((FLAME_BASE - FLAME_TOP) * 0.8F * heat));
+        int flicker = (int) ((Util.getMillis() / 90L) % 3L);
+        int top = base - height - flicker;
+
+        for (int[] course : ARCH) {
+            int from = Math.max(top, y + course[1]);
+            int to = Math.min(base, y + course[1] + course[3]);
+            if (to <= from) {
+                continue;
+            }
+            graphics.enableScissor(x + course[0], from, x + course[0] + course[2], to);
+            graphics.fillGradient(x + 18, top, x + 56, base, 0x00FF9A2E, 0xD8FF7A18);
+            graphics.fillGradient(x + 24, top + height / 3, x + 50, base, 0x00FFD36A, 0xE6FFC24A);
+            graphics.disableScissor();
+        }
+
+        // Put the fuel well back over the flame.
+        graphics.blit(PANEL, x + 26, y + 66, 20, 20,
+                26 + MARGIN, 66 + MARGIN, 20, 20, PANEL_W, PANEL_H);
     }
 
-    /** The mercury column inside the glass tube, plus the two risk marks. */
-    private void drawGauge(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x + GAUGE_X - 1, y + GAUGE_TOP - 1,
-                x + GAUGE_X + GAUGE_W + 1, y + GAUGE_BASE + 1, TRACK);
-        graphics.fill(x + GAUGE_X, y + GAUGE_TOP,
-                x + GAUGE_X + GAUGE_W, y + GAUGE_BASE, 0xFF20140C);
-
+    /** Red column climbing the baked glass tube, plus the bulb at its foot. */
+    private void drawMercury(GuiGraphics graphics, int x, int y) {
         int span = GAUGE_BASE - GAUGE_TOP;
         double heat = menu.heatPercent() / 100.0;
         int filled = Mth.clamp((int) Math.round(heat / GAUGE_MAX * span), 0, span);
         if (filled > 0) {
-            graphics.fill(x + GAUGE_X, y + GAUGE_BASE - filled,
-                    x + GAUGE_X + GAUGE_W, y + GAUGE_BASE, MERCURY);
-            graphics.fill(x + GAUGE_X + 2, y + GAUGE_BASE - filled,
-                    x + GAUGE_X + GAUGE_W - 2, y + GAUGE_BASE, MERCURY_HI);
+            graphics.fill(x + GAUGE_X, y + GAUGE_BASE - filled, x + GAUGE_X + GAUGE_W,
+                    y + GAUGE_BASE, MERCURY);
+            graphics.fill(x + GAUGE_X + 2, y + GAUGE_BASE - filled, x + GAUGE_X + GAUGE_W - 2,
+                    y + GAUGE_BASE, MERCURY_HI);
         }
-        // The careful window and the scorch line, so the player can aim.
-        mark(graphics, x + GAUGE_X - 2, y, Heat.WINDOW_LOW, span, GREEN);
-        mark(graphics, x + GAUGE_X - 2, y, Heat.WINDOW_HIGH, span, GREEN);
-        mark(graphics, x + GAUGE_X - 2, y, Heat.SCORCH, span, RED);
+        // The bulb: 12 px of red inside the baked well, lit by one glint down
+        // its middle, exactly under the column.
+        graphics.fill(x + 75, y + 91, x + 87, y + 98, MERCURY);
+        graphics.fill(x + 79, y + 92, x + 83, y + 95, MERCURY_HI);
+    }
+
+    /** The careful window and the scorch line, so the player can aim the damper. */
+    private void drawMarks(GuiGraphics graphics, int x, int y) {
+        int span = GAUGE_BASE - GAUGE_TOP;
+        mark(graphics, x, y, Heat.WINDOW_LOW, span, GREEN);
+        mark(graphics, x, y, Heat.WINDOW_HIGH, span, GREEN);
+        mark(graphics, x, y, Heat.SCORCH, span, RED);
     }
 
     private void mark(GuiGraphics graphics, int x, int y, double heat, int span, int color) {
-        int at = y + GAUGE_BASE - Mth.clamp((int) Math.round(heat / GAUGE_MAX * span), 0, span);
-        graphics.fill(x, at, x + 3, at + 1, color);
+        int at = Mth.clamp(y + GAUGE_BASE - (int) Math.round(heat / GAUGE_MAX * span),
+                y + GAUGE_TOP, y + GAUGE_BASE - 1);
+        graphics.fill(x + MARK_X, at, x + MARK_X + MARK_W, at + 1, color);
     }
 
-    /** The damper rail with its five stops and the brass knob. */
-    private void drawLever(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x + LEVER_X, y + LEVER_Y, x + LEVER_X + LEVER_W, y + LEVER_Y + 2, TRACK);
-        for (int stop = 0; stop < Heat.DAMPER_LEVELS; stop++) {
-            int at = x + stopX(stop) + KNOB_W / 2 - 1;
-            graphics.fill(at, y + LEVER_Y - 2, at + 2, y + LEVER_Y + 4, FRAME);
-            graphics.fill(at, y + LEVER_Y + 4, at + 2, y + LEVER_Y + 6, SOFT);
-        }
+    /** The brass handle riding the baked rail. */
+    private void drawKnob(GuiGraphics graphics, int x, int y) {
         int knobX = x + stopX(shownDamper());
         int top = y + KNOB_Y;
         int bottom = top + KNOB_H;
@@ -171,20 +204,70 @@ public final class FireboxScreen extends AbstractContainerScreen<FireboxMenu> {
         graphics.fill(knobX + 4, top + 6, knobX + 6, bottom - 5, BRASS_DARK);
     }
 
-    /** The damper name on the left and the heat percentage on the right. */
+    /** Heat, the damper name, the burn left in the log and the furnace size. */
     private void drawReadouts(GuiGraphics graphics, int x, int y) {
-        Component damper = Component.translatable("heat.samogon.damper." + shownDamper());
-        graphics.drawString(font, damper, x + 20, y + 103, INK, false);
+        int percent = menu.heatPercent();
+        double value = percent / 100.0;
+        int color = Heat.scorching(value) ? RED : Heat.inWindow(value) ? GREEN : INK;
+        graphics.drawString(font, percent + "%", x + TEXT_X, y + 34, color, false);
+        graphics.drawString(font, Component.translatable("heat.samogon.damper." + shownDamper()),
+                x + TEXT_X, y + 46, INK, false);
 
-        String heat = String.format(Locale.ROOT, "%d%%", menu.heatPercent());
-        double value = menu.heatPercent() / 100.0;
-        int color = Heat.scorching(value) ? RED : Heat.working(value) ? INK : SOFT;
-        graphics.drawString(font, heat, x + 140 - font.width(heat), y + 103, color, false);
+        // Fuel left in the log on the fire: label on the left, percentage pinned
+        // to the right edge, and a bar under it.
+        int burn = menu.burnTime();
+        int total = menu.burnTotal();
+        String left = total > 0 && burn > 0
+                ? String.format(Locale.ROOT, "%d%%", Math.round(100.0F * burn / total))
+                : "--";
+        int valueX = x + READOUT_RIGHT - font.width(left);
+        Component label = Component.translatable("gui.samogon.firebox.fuel");
+        int labelRoom = Math.max(0, valueX - (x + TEXT_X) - READOUT_GAP);
+        graphics.drawString(font, font.plainSubstrByWidth(label.getString(), labelRoom),
+                x + TEXT_X, y + 77, SOFT, false);
+        graphics.drawString(font, left, valueX, y + 77, INK, false);
+
+        graphics.fill(x + TEXT_X, y + FUEL_BAR_Y, x + READOUT_RIGHT, y + FUEL_BAR_Y + FUEL_BAR_H,
+                TRACK);
+        if (burn > 0 && total > 0) {
+            int width = READOUT_RIGHT - TEXT_X;
+            int filled = Math.max(1, Math.round(width * Math.min(1.0F, burn / (float) total)));
+            graphics.fill(x + TEXT_X, y + FUEL_BAR_Y, x + TEXT_X + filled,
+                    y + FUEL_BAR_Y + FUEL_BAR_H, FLAME);
+        }
+
+        Component size = menu.formed()
+                ? Component.translatable("gui.samogon.firebox.large")
+                : Component.translatable("gui.samogon.firebox.small");
+        graphics.drawString(font, size, x + 9, y + 104, menu.formed() ? GREEN : SOFT, false);
+
+        if (Heat.scorching(value)) {
+            graphics.drawString(font, Component.translatable("gui.samogon.firebox.scorching"),
+                    x + TEXT_X, y + 104, RED, false);
+        }
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        // Explain only the empty slot. Once a fuel item sits there (or is carried
+        // on the cursor) super.render already draws its own tooltip, and a second
+        // box at the same corner would hide the item name and its burn time.
+        boolean slotFree = (hoveredSlot == null || !hoveredSlot.hasItem())
+                && menu.getCarried().isEmpty();
+        if (slotFree && isHovering(FireboxMenu.FUEL_X, FireboxMenu.FUEL_Y, 16, 16, mouseX, mouseY)) {
+            graphics.renderTooltip(font,
+                    Component.translatable("gui.samogon.firebox.fuel.tooltip"), mouseX, mouseY);
+        }
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         // Labels are painted in renderBg; this keeps item tooltips above them.
+    }
+
+    private void centered(GuiGraphics graphics, Component text, int centerX, int y, int color) {
+        graphics.drawString(font, text, centerX - font.width(text) / 2, y, color, false);
     }
 
     @Override
@@ -216,6 +299,7 @@ public final class FireboxScreen extends AbstractContainerScreen<FireboxMenu> {
     @Override
     public void containerTick() {
         super.containerTick();
+        // Drop the optimistic value as soon as the server confirms it.
         if (pendingDamper >= 0 && menu.damper() == pendingDamper) {
             pendingDamper = -1;
         }
@@ -235,8 +319,8 @@ public final class FireboxScreen extends AbstractContainerScreen<FireboxMenu> {
     private boolean overLever(double mouseX, double mouseY) {
         int lx = leftPos + LEVER_X;
         int ly = topPos + LEVER_Y;
-        return mouseX >= lx - 6 && mouseX < lx + LEVER_W + 6
-                && mouseY >= ly - 6 && mouseY < ly + KNOB_H;
+        return mouseX >= lx - 4 && mouseX < lx + LEVER_W + 4
+                && mouseY >= ly - 5 && mouseY < ly + KNOB_H;
     }
 
     private void setDamperFromMouse(double mouseX) {
@@ -245,6 +329,8 @@ public final class FireboxScreen extends AbstractContainerScreen<FireboxMenu> {
                 / travel * (Heat.DAMPER_LEVELS - 1)));
         stop = Mth.clamp(stop, 0, Heat.DAMPER_LEVELS - 1);
         pendingDamper = stop;
+        // Only tell the server when the value really moved, not on every
+        // mouse-move event, or a single drag floods it with packets.
         if (stop == sentDamper) {
             return;
         }

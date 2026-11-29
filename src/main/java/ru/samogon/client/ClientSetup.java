@@ -35,6 +35,7 @@ public final class ClientSetup {
         event.register(ModMenus.BREWERY.get(), BreweryScreen::new);
         event.register(ModMenus.BANYA_STOVE.get(), BanyaStoveScreen::new);
         event.register(ModMenus.FIREBOX.get(), FireboxScreen::new);
+        event.register(ModMenus.HEAT_VALVE.get(), HeatValveScreen::new);
     }
 
     @SubscribeEvent

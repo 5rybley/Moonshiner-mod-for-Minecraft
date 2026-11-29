@@ -217,8 +217,10 @@ public final class SamogonGameTests {
     }
 
     /**
-     * A shut valve cuts the pipe section behind it: the far pipe and its machine
-     * stay cold until the valve is opened.
+     * A valve holds the section behind it to whatever heat the panel asks for:
+     * a target of zero shuts it and the far machine stays cold, a low target
+     * cracks the damper part-way, and a target the run cannot supply leaves the
+     * valve wide open so the heat flows.
      */
     @GameTest(template = "empty", batch = "samogon", timeoutTicks = 300)
     public static void heatValveThrottlesSection(GameTestHelper helper) {
@@ -229,15 +231,26 @@ public final class SamogonGameTests {
         BlockPos tun = new BlockPos(5, 1, 1);
         helper.setBlock(firebox, ModBlocks.FIREBOX.get().defaultBlockState());
         helper.setBlock(near, ModBlocks.HEAT_PIPE.get().defaultBlockState());
-        helper.setBlock(valve, ModBlocks.HEAT_VALVE.get().defaultBlockState().setValue(HeatValveBlock.OPEN, 0));
+        helper.setBlock(valve, ModBlocks.HEAT_VALVE.get().defaultBlockState());
         helper.setBlock(far, ModBlocks.HEAT_PIPE.get().defaultBlockState());
         helper.setBlock(tun, ModBlocks.MASH_TUN.get().defaultBlockState());
 
+        HeatPipeBlockEntity valveEntity = helper.getBlockEntity(valve);
+        valveEntity.setValveTarget(0);
         runFirebox(helper, firebox, 140);
         double shut = Environment.machineHeat(helper.getLevel(), helper.absolutePos(tun));
         helper.assertTrue(shut == 0.0, "a shut valve must leave the far machine cold, got " + shut);
 
-        helper.setBlock(valve, ModBlocks.HEAT_VALVE.get().defaultBlockState().setValue(HeatValveBlock.OPEN, 4));
+        // A real but modest ask: the valve must find a middle damper position
+        // rather than snapping to either end.
+        valveEntity.setValveTarget(250);
+        runFirebox(helper, firebox, 140);
+        int mid = helper.getBlockState(valve).getValue(HeatValveBlock.OPEN);
+        helper.assertTrue(mid > 0 && mid < HeatValveBlock.MAX_OPEN,
+                "a modest target must crack the damper part-way, got " + mid);
+
+        // More than the run can carry: the honest answer is wide open.
+        valveEntity.setValveTarget(HeatPipeBlockEntity.TARGET_MAX);
         runFirebox(helper, firebox, 140);
         double open = Environment.machineHeat(helper.getLevel(), helper.absolutePos(tun));
         helper.assertTrue(open > 0.30, "an open valve must let the heat through, got " + open);
@@ -245,9 +258,10 @@ public final class SamogonGameTests {
     }
 
     /**
-     * Eight fireboxes stacked 2x2x2 fuse into the large furnace: the smallest
-     * corner owns the fire and the fuel, the other seven are casing, and a pipe
-     * touching the shell carries the heat to a machine.
+     * Eight fireboxes stacked 2x2x2 fuse into the large furnace: the lowest block
+     * whose door already looks out of the cube owns the fire and the fuel, the
+     * other seven split into casings and hood quarters, and a pipe touching the
+     * shell carries the heat to a machine.
      */
     @GameTest(template = "empty", batch = "samogon", timeoutTicks = 200)
     public static void largeFireboxFormsAndHeats(GameTestHelper helper) {
@@ -262,7 +276,13 @@ public final class SamogonGameTests {
         }
         FireboxBlockEntity box = helper.getBlockEntity(firebox);
         helper.assertTrue(box.formed(), "eight fireboxes must form the large furnace");
-        helper.assertTrue(box.isMaster(), "the smallest corner must own the fire");
+        helper.assertTrue(box.isMaster(), "the block whose door faces north must own the fire");
+        helper.assertTrue(helper.getBlockState(firebox).getValue(FireboxBlock.PART)
+                        == FireboxBlock.ShellPart.HEARTH,
+                "the master must draw the hearth, not the plain casing");
+        helper.assertTrue(helper.getBlockState(new BlockPos(2, 2, 1)).getValue(FireboxBlock.PART)
+                        == FireboxBlock.ShellPart.HOOD_SW,
+                "the four blocks above must split into hood quarters");
 
         FireboxBlockEntity casing = helper.getBlockEntity(new BlockPos(2, 2, 2));
         helper.assertTrue(helper.getBlockState(new BlockPos(2, 2, 2)).getValue(FireboxBlock.FORMED),
@@ -357,7 +377,8 @@ public final class SamogonGameTests {
 
     // === HELPERS ===
 
-    private static BreweryBlockEntity placeBrewery(GameTestHelper helper) {        for (int dx = 0; dx < 2; dx++) {
+    private static BreweryBlockEntity placeBrewery(GameTestHelper helper) {
+        for (int dx = 0; dx < 2; dx++) {
             for (int dz = 0; dz < 2; dz++) {
                 BlockState state = ModBlocks.BREWERY.get().defaultBlockState()
                         .setValue(BreweryBlock.PART, BreweryBlock.part(dx, dz))

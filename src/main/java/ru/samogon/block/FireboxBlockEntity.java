@@ -39,14 +39,18 @@ import java.util.Set;
  * burns, plus the mod's own strong spirits.</p>
  *
  * <p>Standing alone the firebox is the small furnace. Built into a 2x2x2 shell
- * of {@link FireboxBlock#FORMED firebricks} it becomes the large one: hotter,
- * with a bigger fuel buffer (later phases). The block only exposes the small
+ * of {@link FireboxBlock#FORMED fireboxes} it becomes the large one: hotter, more
+ * efficient and able to feed a longer pipe run. The block only exposes the small
  * behaviour until that shell exists.</p>
  */
 public final class FireboxBlockEntity extends BlockEntity {
     public static final int SLOT_FUEL = 0;
-    /** The large furnace has four fuel slots; the small one only uses the first. */
-    public static final int SLOT_COUNT = 4;
+    /**
+     * One fuel slot, for the small furnace and the large one alike. Eight
+     * fireboxes share a single fire, so a four-slot tray only ever meant three
+     * slots the fire could not reach.
+     */
+    public static final int SLOT_COUNT = 1;
 
     public static final int DATA_BURN = 0;
     public static final int DATA_BURN_TOTAL = 1;
@@ -66,7 +70,7 @@ public final class FireboxBlockEntity extends BlockEntity {
     private final SimpleContainer inventory = new SimpleContainer(SLOT_COUNT) {
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
-            return (slot == SLOT_FUEL || formed()) && isFuel(stack);
+            return slot == SLOT_FUEL && isFuel(stack);
         }
 
         @Override
@@ -119,19 +123,24 @@ public final class FireboxBlockEntity extends BlockEntity {
 
     /**
      * The block that owns the fire. A formed 2x2x2 furnace is eight fireboxes, and
-     * exactly one of them - the smallest corner - runs the fire, holds the fuel
-     * and holds the pipe run. Every other block of the cube forwards to it, so a
-     * player may open, fuel or fan the furnace from any face of the shell.
+     * exactly one of them - the lowest one whose door already looks out of the
+     * cube - runs the fire, holds the fuel and holds the pipe run. Every other
+     * block of the cube forwards to it, so a player may open, fuel or fan the
+     * furnace from any face of the shell.
      */
     public FireboxBlockEntity master() {
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) {
             return this;
         }
         BlockPos origin = FireboxBlock.canonicalOrigin(server, worldPosition);
-        if (origin == null || origin.equals(worldPosition)) {
+        if (origin == null) {
             return this;
         }
-        return server.getBlockEntity(origin) instanceof FireboxBlockEntity other ? other : this;
+        BlockPos master = FireboxBlock.masterOf(server, origin);
+        if (master.equals(worldPosition)) {
+            return this;
+        }
+        return server.getBlockEntity(master) instanceof FireboxBlockEntity other ? other : this;
     }
 
     /** True when this block is the one the fire actually burns in. */
@@ -486,7 +495,7 @@ public final class FireboxBlockEntity extends BlockEntity {
         return Heat.fuelBurn(damper) * (formed() ? 0.7 : 1.0);
     }
 
-    /** Pulls the first usable fuel out of the slots and lights it. */
+    /** Pulls the fuel out of the slot and lights it. */
     private void ignite() {
         for (int slot = 0; slot < SLOT_COUNT; slot++) {
             ItemStack fuel = inventory.getItem(slot);

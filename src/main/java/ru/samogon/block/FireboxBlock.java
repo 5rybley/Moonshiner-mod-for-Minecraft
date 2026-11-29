@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -43,9 +44,9 @@ import java.util.Set;
 /**
  * The firebox block. A damper on the top, a fuel door at the front and a glow
  * that follows the fire. Standing alone it is the small furnace; eight fireboxes
- * stacked 2x2x2 fuse into the large one, and the smallest corner of that cube
- * becomes the block the fire burns in. The block forwards everything to
- * {@link FireboxBlockEntity}.
+ * stacked 2x2x2 fuse into the large one, and the lowest block whose door already
+ * looks out of the cube becomes the one the fire burns in. The block forwards
+ * everything to {@link FireboxBlockEntity}.
  */
 public final class FireboxBlock extends Block implements EntityBlock {
     /** Direction the fuel door faces. */
@@ -56,6 +57,41 @@ public final class FireboxBlock extends Block implements EntityBlock {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
     /** True for the one block of a formed furnace that owns the fire and the fuel. */
     public static final BooleanProperty MASTER = BooleanProperty.create("master");
+
+    /**
+     * Which piece of the large furnace's masonry body a block draws. Standing
+     * alone the block ignores it; once the 2x2x2 shell is complete, the eight
+     * blocks split into one arched hearth, three casings and four hood quarters.
+     *
+     * <p>The hood quarters are named after the corner of the block their flue
+     * quadrant sits in, which is always the corner nearest the middle of the
+     * cube. The four quadrants therefore meet over the centre and read as one
+     * chimney, and the blockstate turns each quarter by the matching y rotation.
+     * </p>
+     */
+    public enum ShellPart implements StringRepresentable {
+        /** Casing of the lower storey. */
+        BASE("base"),
+        /** The arched firebox face, on the block that owns the fire. */
+        HEARTH("hearth"),
+        HOOD_NW("hood_nw"),
+        HOOD_NE("hood_ne"),
+        HOOD_SE("hood_se"),
+        HOOD_SW("hood_sw");
+
+        private final String name;
+
+        ShellPart(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    public static final EnumProperty<ShellPart> PART = EnumProperty.create("part", ShellPart.class);
 
     /**
      * Guards {@link #refresh} against re-entering itself: writing {@link #FORMED}
@@ -75,12 +111,13 @@ public final class FireboxBlock extends Block implements EntityBlock {
                 .setValue(FACING, Direction.NORTH)
                 .setValue(LIT, false)
                 .setValue(FORMED, false)
-                .setValue(MASTER, false));
+                .setValue(MASTER, false)
+                .setValue(PART, ShellPart.BASE));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT, FORMED, MASTER);
+        builder.add(FACING, LIT, FORMED, MASTER, PART);
     }
 
     @Override
@@ -170,7 +207,16 @@ public final class FireboxBlock extends Block implements EntityBlock {
         }
     }
 
-    /** Writes {@link #FORMED} and {@link #MASTER} on one firebox to match its cube. */
+    /**
+     * Writes {@link #FORMED}, {@link #MASTER} and {@link #PART} on one firebox to
+     * match its cube, and settles which way the hearth faces.
+     *
+     * <p>The master is the lowest block whose door already looks out of the
+     * cube, so the arch never ends up buried against another block of the same
+     * furnace. When no bottom block was placed looking outwards the corner block
+     * is turned around instead, which is the only way the shell could show a
+     * door at all.</p>
+     */
     private static void applyShell(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof FireboxBlock)) {
@@ -178,16 +224,72 @@ public final class FireboxBlock extends Block implements EntityBlock {
         }
         BlockPos origin = canonicalOrigin(level, pos);
         boolean formed = origin != null;
-        boolean master = formed && pos.equals(origin);
-        if (state.getValue(FORMED) != formed || state.getValue(MASTER) != master) {
-            level.setBlock(pos, state.setValue(FORMED, formed).setValue(MASTER, master), Block.UPDATE_CLIENTS);
+        BlockPos master = formed ? masterOf(level, origin) : pos;
+        boolean isMaster = formed && pos.equals(master);
+        ShellPart part = formed ? partOf(pos, origin, master) : ShellPart.BASE;
+        Direction facing = state.getValue(FACING);
+        if (isMaster && !facesOut(pos, origin, facing)) {
+            facing = facing.getOpposite();
         }
+        BlockState next = state.setValue(FORMED, formed).setValue(MASTER, isMaster)
+                .setValue(PART, part).setValue(FACING, facing);
+        if (next != state) {
+            level.setBlock(pos, next, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /**
+     * The block that owns the fire in the cube starting at {@code origin}: the
+     * lowest block whose facing already points out of the shell. The smallest x
+     * and then the smallest z win, so every block of the cube picks the same
+     * one.
+     */
+    public static BlockPos masterOf(net.minecraft.world.level.BlockGetter level, BlockPos origin) {
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dz = 0; dz <= 1; dz++) {
+                BlockPos at = origin.offset(dx, 0, dz);
+                BlockState state = level.getBlockState(at);
+                if (state.getBlock() instanceof FireboxBlock
+                        && facesOut(at, origin, state.getValue(FACING))) {
+                    return at;
+                }
+            }
+        }
+        return origin;
+    }
+
+    /** Which eighth of the shell a formed block draws. */
+    private static ShellPart partOf(BlockPos pos, BlockPos origin, BlockPos master) {
+        if (pos.getY() == origin.getY()) {
+            return pos.equals(master) ? ShellPart.HEARTH : ShellPart.BASE;
+        }
+        int dx = pos.getX() - origin.getX();
+        int dz = pos.getZ() - origin.getZ();
+        return switch ((dx << 1) | dz) {
+            case 0 -> ShellPart.HOOD_SE;
+            case 1 -> ShellPart.HOOD_NE;
+            case 2 -> ShellPart.HOOD_SW;
+            default -> ShellPart.HOOD_NW;
+        };
+    }
+
+    /** True when {@code facing} points out of the 2x2x2 cube at {@code origin}. */
+    private static boolean facesOut(BlockPos pos, BlockPos origin, Direction facing) {
+        return !insideCube(pos.relative(facing), origin);
+    }
+
+    private static boolean insideCube(BlockPos pos, BlockPos origin) {
+        return pos.getX() >= origin.getX() && pos.getX() <= origin.getX() + 1
+                && pos.getY() >= origin.getY() && pos.getY() <= origin.getY() + 1
+                && pos.getZ() >= origin.getZ() && pos.getZ() <= origin.getZ() + 1;
     }
 
     /**
      * The min corner of the complete 2x2x2 cube {@code pos} belongs to, or null
      * when the firebox stands alone. Overlapping cubes resolve to the smallest
-     * corner, so every block of one furnace agrees on the same master.
+     * corner, so every block of one furnace agrees on the same cube. Which of
+     * the eight blocks owns the fire is decided separately by
+     * {@link #masterOf(net.minecraft.world.level.BlockGetter, BlockPos)}.
      */
     public static BlockPos canonicalOrigin(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         BlockPos best = null;
