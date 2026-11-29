@@ -10,9 +10,9 @@ import java.util.Random;
  * Bakes the static page of the heat valve interface.
  *
  * <p>Same ledger sheet as {@code banya_panel.png} and {@code firebox_panel.png}:
- * an oak frame with brass brackets, slot wells, a thermometer housing and a
- * dial for the handwheel. What is specific here is the valve drawn across the
- * left half - an iron pipe cut open, a brass body with its bonnet and a wide
+ * an oak frame with brass brackets, slot wells, a thermometer housing and the
+ * dimple the handwheel sits in. What is specific here is the valve drawn across
+ * the left half - an iron pipe cut open, a brass body with its bonnet and a wide
  * flange - so the two runs of pipe either side of the valve can be lit by the
  * heat arriving and the heat leaving, and the panel shows at a glance which
  * side is hot.</p>
@@ -68,7 +68,6 @@ public final class GenerateValveGui {
         header(image);
         pipe(image);
         thermometer(image);
-        dial(image);
         inventory(image);
 
         Files.createDirectories(OUT.getParent());
@@ -198,44 +197,6 @@ public final class GenerateValveGui {
 
         for (int step = 0; step <= 6; step++) {
             fill(image, 87, 85 - step * 8, 3, 1, TICK);
-        }
-    }
-
-    /**
-     * The dial the handwheel sits in: an iron-rimmed brass collar with a dark
-     * recess, tick marks around the 270-degree sweep and a brass stop at each
-     * end. The wheel itself is painted by the screen, so this is only the seat.
-     */
-    private static void dial(BufferedImage image) {
-        disc(image, 132, 66, 28, FRAME_BLACK);
-        disc(image, 132, 66, 27, BRASS_DARK);
-        disc(image, 132, 66, 25, BRASS);
-        disc(image, 132, 66, 23, BRASS_HI);
-        disc(image, 132, 66, 21, FRAME_BROWN);
-        disc(image, 132, 66, 20, 0xFF241710);
-
-        // One tick every 45 degrees across the sweep, so the mark on the wheel
-        // can be read against something.
-        for (int i = 0; i <= 6; i++) {
-            double rad = Math.toRadians(-135 + 45.0 * i);
-            int tx = (int) Math.round(132 + Math.sin(rad) * 24);
-            int ty = (int) Math.round(66 - Math.cos(rad) * 24);
-            fill(image, tx, ty - 1, 1, 3, TICK);
-        }
-        // End stops, so empty and full look different.
-        for (double angle : new double[]{-135, 135}) {
-            double rad = Math.toRadians(angle);
-            int tx = (int) Math.round(132 + Math.sin(rad) * 25);
-            int ty = (int) Math.round(66 - Math.cos(rad) * 25);
-            fill(image, tx - 1, ty - 1, 3, 3, BRASS);
-        }
-    }
-
-    /** A filled circle, drawn a scanline at a time so it stays pixel-crisp. */
-    private static void disc(BufferedImage image, int cx, int cy, int radius, int argb) {
-        for (int dy = -radius; dy <= radius; dy++) {
-            int half = (int) Math.sqrt(radius * radius - dy * dy);
-            fill(image, cx - half, cy + dy, half * 2 + 1, 1, argb);
         }
     }
 
