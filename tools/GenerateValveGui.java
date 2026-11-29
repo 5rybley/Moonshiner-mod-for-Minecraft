@@ -137,9 +137,10 @@ public final class GenerateValveGui {
         fill(image, 10, 52, 54, 1, IRON_HI);
         fill(image, 10, 73, 54, 1, IRON_LO);
 
-        // The bore, cut open: 18 px of it either side of the valve body.
-        fill(image, 12, 56, 50, 12, BORE);
-        fill(image, 12, 56, 50, 1, 0xFF000000);
+        // The bore, cut open and centred in the shell: five pixels of wall
+        // above and below, so the pipe does not look tipped.
+        fill(image, 12, 57, 50, 12, BORE);
+        fill(image, 12, 57, 50, 1, 0xFF000000);
 
         // Bolt collars on the shell, above and below the pipe.
         for (int x : new int[]{15, 55}) {
@@ -149,30 +150,32 @@ public final class GenerateValveGui {
             fill(image, x, 74, 6, 1, BRASS);
         }
 
-        // The valve body: a brass casting standing proud of the pipe.
-        fill(image, 29, 46, 16, 34, BRASS);
-        fill(image, 29, 46, 16, 1, BRASS_HI);
-        fill(image, 29, 46, 1, 34, BRASS_HI);
-        fill(image, 44, 46, 1, 34, FRAME_BLACK);
-        fill(image, 29, 79, 16, 1, FRAME_BLACK);
-        // A recessed slot down the middle of the casting.
-        fill(image, 32, 50, 10, 26, BRASS_DARK);
-        fill(image, 32, 50, 10, 1, FRAME_BROWN);
-        fill(image, 34, 52, 6, 22, FRAME_BROWN);
-        // Bolts at the four corners of the casting.
-        for (int y : new int[]{48, 76}) {
-            fill(image, 30, y, 1, 1, BRASS_HI);
-            fill(image, 43, y, 1, 1, BRASS_HI);
+        // The valve body: a chamfered brass casting 20 px wide, centred on the
+        // pipe, with the port cut straight through it.
+        fill(image, 29, 49, 16, 1, BRASS_HI);
+        fill(image, 27, 50, 20, 26, BRASS);
+        fill(image, 27, 50, 1, 26, BRASS_HI);
+        fill(image, 46, 50, 1, 26, BRASS_DARK);
+        fill(image, 29, 76, 16, 1, BRASS_DARK);
+        fill(image, 31, 54, 12, 18, BRASS_DARK);
+        fill(image, 32, 55, 10, 16, FRAME_BROWN);
+        fill(image, 33, 56, 8, 14, BORE);
+        for (int[] bolt : new int[][]{{28, 51}, {45, 51}, {28, 73}, {45, 73}}) {
+            fill(image, bolt[0], bolt[1], 1, 1, BRASS_HI);
         }
 
-        // The stem and the bonnet. The handwheel itself is drawn by the screen
-        // on the dial to the right, so the pipe carries only the stuffing box.
-        fill(image, 36, 38, 2, 8, BRASS_DARK);
-        fill(image, 32, 33, 12, 5, BRASS_DARK);
-        fill(image, 33, 33, 10, 4, BRASS);
-        fill(image, 33, 33, 10, 1, BRASS_HI);
-        fill(image, 36, 30, 4, 3, BRASS_DARK);
-        fill(image, 37, 30, 2, 1, BRASS_HI);
+        // Bonnet, stem and gland, every one of them on the body's centre line:
+        // the casting is 27..46, so the middle falls between 36 and 37.
+        fill(image, 30, 46, 14, 3, BRASS_DARK);
+        fill(image, 30, 46, 14, 1, BRASS);
+        fill(image, 31, 41, 12, 5, BRASS);
+        fill(image, 31, 41, 1, 5, BRASS_HI);
+        fill(image, 42, 41, 1, 5, BRASS_DARK);
+        fill(image, 36, 34, 2, 8, BRASS_DARK);
+        fill(image, 36, 34, 1, 8, BRASS);
+        fill(image, 34, 31, 6, 3, BRASS);
+        fill(image, 34, 31, 6, 1, BRASS_HI);
+        fill(image, 34, 33, 6, 1, BRASS_DARK);
     }
 
     private static void thermometer(BufferedImage image) {
