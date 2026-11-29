@@ -15,12 +15,12 @@ public final class VerifyAssets {
     /** Blocks that are mined with a pickaxe; the rack joins them but has its own multipart blockstate. */
     static final List<String> PICKAXE = List.of("mash_tun", "fermentation_barrel", "beer_fermentation_barrel", "distiller",
             "reflux_column", "charcoal_filter", "dilution_basin", "blending_table", "aging_cask", "condenser",
-            "tasting_table", "wine_press", "bottle_rack", "brewery", "banya_stove", "firebox", "firebox_brick",
+            "tasting_table", "wine_press", "bottle_rack", "brewery", "banya_stove", "firebox",
             "heat_pipe", "heat_valve");
     static final List<String> BLOCKS = List.of("mash_tun", "fermentation_barrel", "beer_fermentation_barrel", "distiller",
             "reflux_column", "charcoal_filter", "dilution_basin", "blending_table", "aging_cask", "condenser",
             "samogon_crate", "tasting_table", "wine_press", "bottle_rack", "brewery", "hops", "grape_vine",
-            "banya_stove", "shot_glass", "cup", "firebox", "firebox_brick", "heat_pipe", "heat_valve");
+            "banya_stove", "shot_glass", "cup", "firebox", "heat_pipe", "heat_valve");
     /** Crops that are planted by seeds and have no block item of their own. */
     static final List<String> CROPS = List.of("grape_vine");
     /** Multi-block structures that are built in the world and have no item of their own. */

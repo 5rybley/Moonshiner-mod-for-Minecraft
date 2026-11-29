@@ -1,26 +1,8 @@
 {
   "parent": "samogon:first_firebox",
   "criteria": {
-    "shell": {
-      "conditions": {
-        "location": [
-          {
-            "condition": "minecraft:location_check",
-            "predicate": {
-              "block": {
-                "blocks": "samogon:firebox"
-              }
-            }
-          },
-          {
-            "condition": "minecraft:match_tool",
-            "predicate": {
-              "items": "samogon:firebox_brick"
-            }
-          }
-        ]
-      },
-      "trigger": "minecraft:item_used_on_block"
+    "formed": {
+      "trigger": "minecraft:impossible"
     }
   },
   "display": {
@@ -30,7 +12,7 @@
     "frame": "goal",
     "icon": {
       "count": 1,
-      "id": "samogon:firebox_brick"
+      "id": "samogon:firebox"
     },
     "title": {
       "translate": "advancement.samogon.dress_the_shell.title"
@@ -38,7 +20,7 @@
   },
   "requirements": [
     [
-      "shell"
+      "formed"
     ]
   ],
   "sends_telemetry_event": true

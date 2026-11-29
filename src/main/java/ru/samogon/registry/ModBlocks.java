@@ -25,7 +25,6 @@ import ru.samogon.block.CondenserBlock;
 import ru.samogon.block.CondenserBlockEntity;
 import ru.samogon.block.FireboxBlock;
 import ru.samogon.block.FireboxBlockEntity;
-import ru.samogon.block.FireboxBrickBlock;
 import ru.samogon.block.GrapeVineBlock;
 import ru.samogon.block.HeatPipeBlock;
 import ru.samogon.block.HeatPipeBlockEntity;
@@ -106,25 +105,19 @@ public final class ModBlocks {
             () -> new BlockItem(BANYA_STOVE.get(), new Item.Properties()));
     /**
      * The firebox: the mod's controllable heat source. Standing alone it is the
-     * small furnace; a 2x2x2 shell of {@link #FIREBOX_BRICK} firebricks turns it
-     * into the large one (later phase). It feeds the machines directly and, once
-     * the pipes exist, the heat network.
+     * small furnace; eight of them stacked 2x2x2 fuse into the large one, with the
+     * smallest corner as the block the fire burns in. It feeds the machines
+     * directly and, once the pipes exist, the heat network.
      */
     public static final RegistryObject<Block> FIREBOX = BLOCKS.register("firebox",
             () -> new FireboxBlock());
     public static final RegistryObject<Item> FIREBOX_ITEM = BLOCK_ITEMS.register("firebox",
             () -> new BlockItem(FIREBOX.get(), new Item.Properties()));
     /**
-     * A firebrick. Placed as a 2x2x2 shell around a {@link #FIREBOX} it turns it
-     * into the large furnace. A plain block with no block entity of its own.
-     */
-    public static final RegistryObject<Block> FIREBOX_BRICK = BLOCKS.register("firebox_brick",
-            () -> new FireboxBrickBlock());
-    public static final RegistryObject<Item> FIREBOX_BRICK_ITEM = BLOCK_ITEMS.register("firebox_brick",
-            () -> new BlockItem(FIREBOX_BRICK.get(), new Item.Properties()));
-    /**
      * A length of heat pipe. It carries the firebox heat to machines and branches
-     * freely, so one fire can feed a whole row of vessels.
+     * freely, so one fire can feed a whole row of vessels. The block state keeps
+     * one connection flag per face, so a run looks like a run and not like a
+     * hedgehog of stubs.
      */
     public static final RegistryObject<Block> HEAT_PIPE = BLOCKS.register("heat_pipe",
             () -> new HeatPipeBlock());

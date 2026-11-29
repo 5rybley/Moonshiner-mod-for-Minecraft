@@ -8,7 +8,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -20,9 +22,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import ru.samogon.registry.ModBlocks;
 
 /**
@@ -39,24 +44,63 @@ public final class HeatValveBlock extends Block implements EntityBlock {
     /** Fraction of heat that passes per valve position. */
     private static final double[] TRANSFER = {0.0, 0.35, 0.6, 0.85, 1.0};
 
+    private static final VoxelShape BODY = Block.box(3, 3, 3, 13, 13, 13);
+    private static final VoxelShape[] SHAPES = new VoxelShape[64];
+
     public HeatValveBlock() {
         super(BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK)
                 .strength(2.0f)
                 .sound(SoundType.COPPER)
                 .noOcclusion());
-        registerDefaultState(stateDefinition.any()
+        BlockState state = stateDefinition.any()
                 .setValue(OPEN, 4)
-                .setValue(FACING, Direction.NORTH));
+                .setValue(FACING, Direction.NORTH);
+        for (Direction side : Direction.values()) {
+            state = state.setValue(HeatPipeBlock.prop(side), false);
+        }
+        registerDefaultState(state);
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(OPEN, FACING);
+        builder.add(OPEN, FACING, HeatPipeBlock.NORTH, HeatPipeBlock.EAST, HeatPipeBlock.SOUTH,
+                HeatPipeBlock.WEST, HeatPipeBlock.UP, HeatPipeBlock.DOWN);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return HeatPipeBlock.withConnections(
+                defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()),
+                context.getLevel(), context.getClickedPos());
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!level.isClientSide && !oldState.is(state.getBlock())) {
+            BlockState connected = HeatPipeBlock.withConnections(state, level, pos);
+            if (connected != state) {
+                level.setBlock(pos, connected, Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbour, LevelAccessor level,
+                                     BlockPos pos, BlockPos neighbourPos) {
+        BooleanProperty prop = HeatPipeBlock.prop(side);
+        boolean connected = HeatPipeBlock.connects(neighbour);
+        return state.getValue(prop) == connected ? state : state.setValue(prop, connected);
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return HeatPipeBlock.tubeShape(state, BODY, SHAPES);
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return HeatPipeBlock.tubeShape(state, BODY, SHAPES);
     }
 
     /** How much heat a valve at this position lets through, 0..1. */

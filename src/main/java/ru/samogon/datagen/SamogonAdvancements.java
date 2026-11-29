@@ -4,13 +4,11 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.advancements.critereon.BlockPredicate;
 import net.minecraft.advancements.critereon.ConsumeItemTrigger;
 import net.minecraft.advancements.critereon.EffectsChangedTrigger;
+import net.minecraft.advancements.critereon.ImpossibleTrigger;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
-import net.minecraft.advancements.critereon.LocationPredicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
 import net.minecraft.advancements.critereon.MobEffectsPredicate;
 import net.minecraft.advancements.critereon.PlayerTrigger;
@@ -209,12 +207,13 @@ public final class SamogonAdvancements implements ForgeAdvancementProvider.Advan
                 "got_item", items(ModBlocks.FIREBOX_ITEM.get()));
 
         save(saver, "dress_the_shell", firebox,
-                new ItemStack(ModBlocks.FIREBOX_BRICK_ITEM.get()), "dress_the_shell", AdvancementType.GOAL,
+                new ItemStack(ModBlocks.FIREBOX_ITEM.get()), "dress_the_shell", AdvancementType.GOAL,
                 true, true, false,
-                "shell", ItemUsedOnLocationTrigger.TriggerInstance.itemUsedOnBlock(
-                        LocationPredicate.Builder.location().setBlock(BlockPredicate.Builder.block()
-                                .of(ModBlocks.FIREBOX.get())),
-                        ItemPredicate.Builder.item().of(ModBlocks.FIREBOX_BRICK_ITEM.get())));
+                // Granted from FireboxBlock.setPlacedBy the moment the eighth
+                // firebox turns the cube into one furnace, which no vanilla
+                // trigger can describe.
+                "formed", new net.minecraft.advancements.Criterion<>(CriteriaTriggers.IMPOSSIBLE,
+                        new ImpossibleTrigger.TriggerInstance()));
 
         AdvancementHolder pipes = save(saver, "plumb_the_heat", firebox,
                 new ItemStack(ModBlocks.HEAT_PIPE_ITEM.get()), "plumb_the_heat", AdvancementType.TASK,
