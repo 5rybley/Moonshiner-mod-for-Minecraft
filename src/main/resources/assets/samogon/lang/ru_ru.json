@@ -687,6 +687,7 @@
   "gui.samogon.valve.in": "Вход",
   "gui.samogon.valve.out": "Выход",
   "gui.samogon.valve.target": "Цель",
+  "gui.samogon.valve.hint": "Крутите вентиль: тяните маховик или колесо мыши",
   "gui.samogon.button.receiver": "Приёмник ▸",
   "gui.samogon.button.receiver.tooltip": "Сменить приёмник: головы → сердце → хвосты",
   "gui.samogon.button.clear": "Слить куб",

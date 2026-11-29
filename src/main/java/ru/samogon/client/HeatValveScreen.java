@@ -17,15 +17,17 @@ import java.util.Locale;
  * The heat valve as a piece of the workshop drawn on a cooper's ledger page.
  *
  * <p>The page - the oak frame, the iron pipe cut open with the brass valve body
- * across it, the bolt collars, the thermometer housing and the slider rail - is
- * baked into {@code textures/gui/valve_panel.png} by
+ * across it, the bolt collars, the thermometer housing and the dial for the
+ * handwheel - is baked into {@code textures/gui/valve_panel.png} by
  * {@code tools/GenerateValveGui.java}. Only the live parts are painted here: the
- * heat glowing in the two bores, the mercury column, the mark where the slider
- * is set, the handle on the rail and the numbers.</p>
+ * heat glowing in the two bores, the mercury column, the mark where the target
+ * is set and the handwheel itself, which is turned with the mouse.</p>
  *
  * <p>The pipe is the point of the panel: the left bore is what arrives at the
  * valve, the right bore is what leaves it, so the two sides of the throttle can
- * be compared at a glance instead of being guessed from one number.</p>
+ * be compared at a glance instead of being guessed from one number. The target
+ * is not picked on a slider but turned on a valve wheel, like the real thing:
+ * a drag around the rim or a turn of the scroll wheel sets it.</p>
  */
 public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu> {
     private static final int IMAGE_W = 180;
@@ -50,20 +52,24 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     private static final int GAUGE_W = 8;
     private static final int GAUGE_TOP = 36;
     private static final int GAUGE_BASE = 91;
-    /** The mark showing where the slider is set. */
+    /** The mark showing where the target is set. */
     private static final int MARK_X = 71;
     private static final int MARK_W = 4;
 
     /** The full scale of the gauge: the large furnace's blazing fire. */
     private static final double GAUGE_MAX = 1.4;
 
-    /** The baked slider rail and the brass handle that rides it. */
-    private static final int LEVER_X = 96;
-    private static final int LEVER_Y = 60;
-    private static final int LEVER_W = 72;
-    private static final int KNOB_W = 10;
-    private static final int KNOB_Y = 57;
-    private static final int KNOB_H = 18;
+    /** The dial and the handwheel drawn inside it. */
+    private static final int WHEEL_CX = 132;
+    private static final int WHEEL_CY = 66;
+    private static final int WHEEL_R = 19;
+    /** Empty sits at -135 degrees from the top, full at +135, clockwise. */
+    private static final double SWEEP_START = -135.0;
+    private static final double SWEEP = 270.0;
+    /** How far outside the rim a click still grabs the wheel. */
+    private static final int WHEEL_GRAB = 8;
+    /** One notch of the mouse wheel turns the valve this many target steps. */
+    private static final int SCROLL_STEPS = 2;
 
     private static final int TEXT_X = 96;
     private static final int READOUT_RIGHT = 167;
@@ -107,7 +113,7 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
         drawBores(graphics, x, y);
         drawMercury(graphics, x, y);
         drawMark(graphics, x, y);
-        drawKnob(graphics, x, y);
+        drawWheel(graphics, x, y);
         drawReadouts(graphics, x, y);
 
         centered(graphics, Component.translatable("gui.samogon.inventory"),
@@ -164,30 +170,90 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
         graphics.fill(x + MARK_X, at, x + MARK_X + MARK_W, at + 1, GREEN);
     }
 
-    /** The brass handle riding the baked rail. */
-    private void drawKnob(GuiGraphics graphics, int x, int y) {
-        // travel is measured from the rail's own left edge, so the rail offset
-        // belongs in the position as well; without it the knob sat a whole
-        // thermometer to the left of where the mouse set it.
-        int knobX = x + LEVER_X + Math.round((LEVER_W - KNOB_W) * shownTarget()
-                / (float) (HeatValveMenu.TARGET_STEPS * HeatValveMenu.TARGET_STEP));
-        int top = y + KNOB_Y;
-        int bottom = top + KNOB_H;
-        graphics.fill(knobX, top + 1, knobX + KNOB_W, bottom - 1, BRASS_DARK);
-        graphics.fill(knobX + 1, top, knobX + KNOB_W - 1, bottom, BRASS_DARK);
-        graphics.fill(knobX + 1, top + 1, knobX + KNOB_W - 1, bottom - 1, BRASS);
-        graphics.fill(knobX + 2, top + 2, knobX + KNOB_W - 2, top + 4, BRASS_HI);
-        graphics.fill(knobX + 4, top + 6, knobX + 6, bottom - 5, BRASS_DARK);
+    /**
+     * The handwheel, painted into the baked dial. It turns with the target: the
+     * four spokes carry the eye, and the red mark on the rim points at the
+     * tick the valve is set to.
+     */
+    private void drawWheel(GuiGraphics graphics, int x, int y) {
+        int cx = x + WHEEL_CX;
+        int cy = y + WHEEL_CY;
+        double angle = shownAngle();
+
+        ring(graphics, cx, cy, WHEEL_R, WHEEL_R - 1, BRASS_DARK);
+        ring(graphics, cx, cy, WHEEL_R - 1, WHEEL_R - 4, BRASS);
+        // A lighter inner edge gives the casting some form without shading.
+        ring(graphics, cx, cy, WHEEL_R - 4, WHEEL_R - 5, BRASS_DARK);
+        for (int spoke = 0; spoke < 4; spoke++) {
+            line(graphics, cx, cy, angle + spoke * 90.0, 5, WHEEL_R - 3, BRASS, 3);
+        }
+        // The index mark crosses the rim, so it can be read against the ticks.
+        line(graphics, cx, cy, angle, 11, WHEEL_R + 2, MERCURY, 3);
+        disc(graphics, cx, cy, 4, BRASS_DARK);
+        disc(graphics, cx, cy, 3, BRASS_HI);
+        graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, BRASS_DARK);
+    }
+
+    /** A radial mark, one two-pixel dab per pixel of radius. */
+    private void line(GuiGraphics graphics, int cx, int cy, double degrees,
+                      int from, int to, int color, int width) {
+        double rad = Math.toRadians(degrees);
+        double dx = Math.sin(rad);
+        double dy = -Math.cos(rad);
+        int pad = width / 2;
+        for (int r = from; r <= to; r++) {
+            int px = cx + (int) Math.round(dx * r);
+            int py = cy + (int) Math.round(dy * r);
+            graphics.fill(px - pad, py - pad, px - pad + width, py - pad + width, color);
+        }
+    }
+
+    /** A filled disc of whole pixels. */
+    private void disc(GuiGraphics graphics, int cx, int cy, int radius, int color) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            int half = span(radius, dy);
+            if (half >= 0) {
+                graphics.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
+            }
+        }
+    }
+
+    /** Pixels of a circle of {@code radius} at row {@code dy}, or -1 outside it. */
+    private void ring(GuiGraphics graphics, int cx, int cy, int outer, int inner, int color) {
+        for (int dy = -outer; dy <= outer; dy++) {
+            int edge = span(outer, dy);
+            if (edge < 0) {
+                continue;
+            }
+            int hole = Math.abs(dy) <= inner ? span(inner, dy) : -1;
+            if (hole < 0) {
+                graphics.fill(cx - edge, cy + dy, cx + edge + 1, cy + dy + 1, color);
+            } else {
+                graphics.fill(cx - edge, cy + dy, cx - hole, cy + dy + 1, color);
+                graphics.fill(cx + hole + 1, cy + dy, cx + edge + 1, cy + dy + 1, color);
+            }
+        }
+    }
+
+    private static int span(int radius, int dy) {
+        int square = radius * radius - dy * dy;
+        return square < 0 ? -1 : (int) Math.sqrt(square);
+    }
+
+    /** Where the red mark points for the current target. */
+    private double shownAngle() {
+        return SWEEP_START + SWEEP * shownTarget()
+                / (double) (HeatValveMenu.TARGET_STEPS * HeatValveMenu.TARGET_STEP);
     }
 
     /** The target and the damper position the valve settled on. */
     private void drawReadouts(GuiGraphics graphics, int x, int y) {
-        row(graphics, x, y + 77, Component.translatable("gui.samogon.valve.target"),
+        row(graphics, x, y + 96, Component.translatable("gui.samogon.valve.target"),
                 percent(shownTarget() / 1000.0F), INK);
         // The damper is a single word, so it gets the row to itself: a label
         // plus a word would need more room than the column has.
         graphics.drawString(font, Component.translatable("valve.samogon.open." + menu.open()),
-                x + TEXT_X, y + 90, menu.open() == 0 ? INK : SOFT, false);
+                x + TEXT_X, y + 107, menu.open() == 0 ? INK : SOFT, false);
     }
 
     /**
@@ -218,10 +284,10 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && overRail(mouseX, mouseY)) {
+        if (button == 0 && overWheel(mouseX, mouseY)) {
             dragging = true;
             sentTarget = -1;
-            setTargetFromMouse(mouseX);
+            setTargetFromWheel(mouseX, mouseY);
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -230,10 +296,30 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (dragging) {
-            setTargetFromMouse(mouseX);
+            setTargetFromWheel(mouseX, mouseY);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overWheel(mouseX, mouseY)) {
+            turnBy(scrollY > 0 ? SCROLL_STEPS : -SCROLL_STEPS);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        // A wheel is not an obvious control on a static page, so say what it
+        // does while the mouse is on it.
+        if (overWheel(mouseX, mouseY)) {
+            graphics.renderTooltip(font,
+                    Component.translatable("gui.samogon.valve.hint"), mouseX, mouseY);
+        }
     }
 
     @Override
@@ -256,19 +342,38 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
         return pendingTarget >= 0 ? pendingTarget : menu.target();
     }
 
-    private boolean overRail(double mouseX, double mouseY) {
-        int lx = leftPos + LEVER_X;
-        // The handle is taller than the rail and rides above it, so the hit box
-        // follows the handle rather than the groove.
-        int ly = topPos + KNOB_Y;
-        return mouseX >= lx - 4 && mouseX < lx + LEVER_W + 4
-                && mouseY >= ly - 2 && mouseY < ly + KNOB_H;
+    private boolean overWheel(double mouseX, double mouseY) {
+        double dx = mouseX - (leftPos + WHEEL_CX);
+        double dy = mouseY - (topPos + WHEEL_CY);
+        double reach = WHEEL_R + WHEEL_GRAB;
+        return dx * dx + dy * dy <= reach * reach;
     }
 
-    private void setTargetFromMouse(double mouseX) {
-        double travel = LEVER_W - KNOB_W;
-        int step = Math.round((float) ((mouseX - (leftPos + LEVER_X) - KNOB_W / 2.0)
-                / travel * HeatValveMenu.TARGET_STEPS));
+    /** Angle of the mouse around the wheel: 0 at the top, positive clockwise. */
+    private double angleAt(double mouseX, double mouseY) {
+        double dx = mouseX - (leftPos + WHEEL_CX);
+        double dy = mouseY - (topPos + WHEEL_CY);
+        return Math.toDegrees(Math.atan2(dx, -dy));
+    }
+
+    /** Turns the valve so its mark points at the mouse. */
+    private void setTargetFromWheel(double mouseX, double mouseY) {
+        // Outside the sweep (under the wheel) the value simply stops at the
+        // nearest end instead of jumping across the scale.
+        double fraction = (angleAt(mouseX, mouseY) - SWEEP_START) / SWEEP;
+        sendStep((int) Math.round(Mth.clamp(fraction, 0.0, 1.0) * HeatValveMenu.TARGET_STEPS));
+    }
+
+    /**
+     * One step of the scroll wheel is a whole percent: fine enough to trim a
+     * target, coarse enough not to need thirty notches.
+     */
+    private void turnBy(int steps) {
+        int step = Math.round(shownTarget() / (float) HeatValveMenu.TARGET_STEP) + steps;
+        sendStep(step);
+    }
+
+    private void sendStep(int step) {
         step = Mth.clamp(step, 0, HeatValveMenu.TARGET_STEPS);
         int target = step * HeatValveMenu.TARGET_STEP;
         pendingTarget = target;
