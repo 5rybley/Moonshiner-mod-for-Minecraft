@@ -11,7 +11,7 @@
 	},
 	"elements": [
 		{
-			"from": [4, 4, 4], "to": [12, 12, 12],
+			"from": [3, 3, 3], "to": [13, 13, 13],
 			"faces": {
 				"north": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"},
 				"east": {"uv": [0, 0, 16, 16], "texture": "#copper_dark"},
@@ -22,12 +22,12 @@
 			}
 		},
 		{
-			"from": [7, 12, 7], "to": [9, 15, 9],
+			"from": [7, 13, 7], "to": [9, 15, 9],
 			"faces": {
-				"north": {"uv": [0, 0, 2, 3], "texture": "#brass"},
-				"east": {"uv": [0, 0, 2, 3], "texture": "#brass"},
-				"south": {"uv": [0, 0, 2, 3], "texture": "#brass"},
-				"west": {"uv": [0, 0, 2, 3], "texture": "#brass"},
+				"north": {"uv": [0, 0, 2, 2], "texture": "#brass"},
+				"east": {"uv": [0, 0, 2, 2], "texture": "#brass"},
+				"south": {"uv": [0, 0, 2, 2], "texture": "#brass"},
+				"west": {"uv": [0, 0, 2, 2], "texture": "#brass"},
 				"up": {"uv": [0, 0, 2, 2], "texture": "#brass"},
 				"down": {"uv": [0, 0, 2, 2], "texture": "#brass"}
 			}

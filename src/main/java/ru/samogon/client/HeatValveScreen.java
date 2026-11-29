@@ -166,7 +166,10 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
 
     /** The brass handle riding the baked rail. */
     private void drawKnob(GuiGraphics graphics, int x, int y) {
-        int knobX = x + Math.round((LEVER_W - KNOB_W) * shownTarget()
+        // travel is measured from the rail's own left edge, so the rail offset
+        // belongs in the position as well; without it the knob sat a whole
+        // thermometer to the left of where the mouse set it.
+        int knobX = x + LEVER_X + Math.round((LEVER_W - KNOB_W) * shownTarget()
                 / (float) (HeatValveMenu.TARGET_STEPS * HeatValveMenu.TARGET_STEP));
         int top = y + KNOB_Y;
         int bottom = top + KNOB_H;
@@ -255,9 +258,11 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
 
     private boolean overRail(double mouseX, double mouseY) {
         int lx = leftPos + LEVER_X;
-        int ly = topPos + LEVER_Y;
+        // The handle is taller than the rail and rides above it, so the hit box
+        // follows the handle rather than the groove.
+        int ly = topPos + KNOB_Y;
         return mouseX >= lx - 4 && mouseX < lx + LEVER_W + 4
-                && mouseY >= ly - 5 && mouseY < ly + KNOB_H;
+                && mouseY >= ly - 2 && mouseY < ly + KNOB_H;
     }
 
     private void setTargetFromMouse(double mouseX) {

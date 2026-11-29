@@ -415,19 +415,48 @@ public final class FireboxBlock extends Block implements EntityBlock {
         if (!state.getValue(LIT)) {
             return;
         }
+        boolean formed = state.getValue(FORMED);
+        // Only the block that owns the fire shows it. All eight blocks of a
+        // large furnace are lit, so without this every one of them would puff
+        // smoke from inside the hood and the chimney would never read as one.
+        if (formed && !state.getValue(MASTER)) {
+            return;
+        }
         Direction facing = state.getValue(FACING);
         double x = pos.getX() + 0.5 + facing.getStepX() * 0.55;
         double z = pos.getZ() + 0.5 + facing.getStepZ() * 0.55;
         if (random.nextDouble() < 0.35) {
             level.addParticle(ParticleTypes.FLAME, x, pos.getY() + 0.45, z, 0, 0.004, 0);
         }
-        // The large furnace has a tall shell, so its smoke climbs from the top.
-        if (random.nextDouble() < 0.45) {
-            level.addParticle(ParticleTypes.SMOKE,
-                    pos.getX() + 0.3 + random.nextDouble() * 0.4,
-                    pos.getY() + (state.getValue(FORMED) ? 2.05 : 1.05),
-                    pos.getZ() + 0.3 + random.nextDouble() * 0.4,
-                    0, 0.02, 0);
+        // The plume leaves the mouth of the flue, the way a campfire's smoke
+        // leaves the fire: thick, slow and visible from a distance. The mouth is
+        // above this block, and on a large furnace it is over the middle of the
+        // cube where the four hood quarters close, not over the master corner.
+        double mouthX;
+        double mouthZ;
+        double mouthY;
+        if (formed) {
+            BlockPos origin = canonicalOrigin(level, pos);
+            if (origin == null) {
+                origin = pos;
+            }
+            mouthX = origin.getX() + 1.0;
+            mouthZ = origin.getZ() + 1.0;
+            mouthY = origin.getY() + 2.875;
+        } else {
+            mouthX = pos.getX() + 0.5;
+            mouthZ = pos.getZ() + 0.5;
+            mouthY = pos.getY() + 1.75;
+        }
+        if (random.nextFloat() < 0.18F) {
+            int puffs = 1 + random.nextInt(2);
+            for (int i = 0; i < puffs; i++) {
+                level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true,
+                        mouthX + (random.nextDouble() - 0.5) * 0.24,
+                        mouthY + random.nextDouble() * 0.08,
+                        mouthZ + (random.nextDouble() - 0.5) * 0.24,
+                        0.0, 0.07, 0.0);
+            }
         }
     }
 
