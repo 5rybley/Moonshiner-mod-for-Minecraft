@@ -64,7 +64,7 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     private static final int WHEEL_CY = 64;
     private static final int WHEEL_R = 24;
     /** Thickness of the rim, from the outside in. */
-    private static final int RIM = 5;
+    private static final int RIM = 3;
     /** Empty sits at -135 degrees from the top, full at +135, clockwise. */
     private static final double SWEEP_START = -135.0;
     private static final double SWEEP = 270.0;
@@ -182,44 +182,44 @@ public final class HeatValveScreen extends AbstractContainerScreen<HeatValveMenu
     }
 
     /**
-     * The handwheel, painted into the page. Cast copper, lit from the upper
-     * left: the rim catches a bright edge and a glint on top, the spokes carry
-     * a light side and a shade side, and the hub is a raised boss. The red mark
-     * on the rim says where the valve is set.
+     * The handwheel, painted into the page. A valve wheel, not a disc: a thin
+     * cast rim open in the middle, four slim spokes and a small raised hub, so
+     * the plate behind it shows through the gaps. Lit from the upper left, the
+     * rim takes a bright edge and a glint on top, and the red mark riding the
+     * rim says where the valve is set.
      */
     private void drawWheel(GuiGraphics graphics, int x, int y) {
         int cx = x + WHEEL_CX;
         int cy = y + WHEEL_CY;
         double angle = shownAngle();
 
+        // The rim. Three pixels of casting, a lit outer edge uphill, shade
+        // downhill, and a dark groove where it turns in toward the spokes.
         ring(graphics, cx, cy, WHEEL_R, WHEEL_R - RIM, COPPER);
-        // Round the outside: a lit edge uphill, the glint where the casting is
-        // polished, and shade downhill.
-        arc(graphics, cx, cy, WHEEL_R - 1, -172, -18, COPPER_HI, 1);
-        arc(graphics, cx, cy, WHEEL_R - 2, -146, -56, COPPER_SHEEN, 1);
-        arc(graphics, cx, cy, WHEEL_R - 3, 26, 154, COPPER_LO, 1);
-        // The inner edge turns down into the spokes, so it is the darkest part.
-        arc(graphics, cx, cy, WHEEL_R - RIM, 8, 172, COPPER_DARK, 1);
+        arc(graphics, cx, cy, WHEEL_R - 1, -170, -20, COPPER_HI, 1);
+        arc(graphics, cx, cy, WHEEL_R - 2, -140, -60, COPPER_SHEEN, 1);
+        arc(graphics, cx, cy, WHEEL_R - 1, 30, 150, COPPER_LO, 1);
+        arc(graphics, cx, cy, WHEEL_R - RIM, -180, 180, COPPER_DARK, 1);
+        // The underside of the rim, seen through the wheel.
+        arc(graphics, cx, cy, WHEEL_R - RIM - 1, -70, 70, COPPER_LO, 1);
 
+        // Four spokes, kept slim: a bright edge uphill, the body, and shade.
         for (int spoke = 0; spoke < 4; spoke++) {
             double bearing = angle + spoke * 90.0;
-            line(graphics, cx, cy, bearing, 5, WHEEL_R - RIM + 1, COPPER, 4);
-            line(graphics, cx - 1, cy - 1, bearing, 8, WHEEL_R - RIM - 1, COPPER_HI, 2);
-            line(graphics, cx + 1, cy + 1, bearing, 9, WHEEL_R - RIM, COPPER_LO, 2);
+            line(graphics, cx, cy, bearing, 4, WHEEL_R - RIM, COPPER, 2);
+            line(graphics, cx - 1, cy - 1, bearing, 6, WHEEL_R - RIM - 2, COPPER_HI, 1);
+            line(graphics, cx + 1, cy + 1, bearing, 7, WHEEL_R - RIM - 1, COPPER_DARK, 1);
         }
 
-        // A boss: dark collar, bright face, one specular pixel at the high
-        // corner. Offsetting each disc up and left is what makes it read as
-        // raised rather than drawn.
-        disc(graphics, cx, cy, 7, COPPER_DARK);
-        disc(graphics, cx, cy, 6, COPPER_LO);
-        disc(graphics, cx - 1, cy - 1, 5, COPPER);
-        disc(graphics, cx - 2, cy - 2, 2, COPPER_HI);
-        disc(graphics, cx - 3, cy - 3, 1, COPPER_SHEEN);
+        // A small hub: dark collar, bright face, one specular pixel uphill.
+        disc(graphics, cx, cy, 5, COPPER_DARK);
+        disc(graphics, cx, cy, 4, COPPER_LO);
+        disc(graphics, cx - 1, cy - 1, 3, COPPER);
+        disc(graphics, cx - 2, cy - 2, 1, COPPER_SHEEN);
 
         // The index mark sits on the rim and carries a bright tip.
-        line(graphics, cx, cy, angle, WHEEL_R - RIM, WHEEL_R + 1, MERCURY, 3);
-        line(graphics, cx, cy, angle, WHEEL_R + 1, WHEEL_R + 1, MERCURY_HI, 3);
+        line(graphics, cx, cy, angle, WHEEL_R - RIM, WHEEL_R + 1, MERCURY, 2);
+        line(graphics, cx, cy, angle, WHEEL_R + 1, WHEEL_R + 1, MERCURY_HI, 2);
     }
 
     /** A radial mark, one two-pixel dab per pixel of radius. */
