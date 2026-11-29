@@ -61,6 +61,34 @@ public final class HeatTest {
         require(Heat.speedFactor(0.0) == 0.25, "cold heat floors the pace");
         require(Heat.speedFactor(99.0) == 2.0, "overheat caps the pace at 2x");
 
+        // The watch turns a run into the same score: window ticks pay, scorch
+        // ticks cost, and a run with nothing in it changes nothing.
+        HeatWatch watch = new HeatWatch();
+        require(watch.score() == 0 && watch.empty(), "an untouched watch scores zero");
+        for (int i = 0; i < 100; i++) {
+            watch.sample(0.65);
+        }
+        require(near(watch.windowFraction(), 1.0), "steady heat fills the window");
+        require(watch.score() == 8, "a run held in the window gives +8");
+        require(!watch.scorching(), "the window does not scorch");
+        watch.reset();
+        for (int i = 0; i < 100; i++) {
+            watch.sample(1.40);
+        }
+        require(near(watch.scorchFraction(), 1.0), "full flame fills the scorch share");
+        require(watch.score() == -20, "a run at full flame gives -20");
+        require(watch.scorching(), "the latest sample scorches");
+        watch.reset();
+        for (int i = 0; i < 100; i++) {
+            watch.sample(0.40);
+        }
+        require(watch.score() == 0, "heat outside the window neither pays nor costs");
+        watch.reset();
+        watch.load(100, 40, 20);
+        require(watch.ticks() == 100, "a loaded run keeps its length");
+        require(near(watch.windowFraction(), 0.40), "a loaded run keeps its window share");
+        require(watch.score() < 0, "a partly scorched run loses quality");
+
         System.out.println("Heat curves passed");
     }
 

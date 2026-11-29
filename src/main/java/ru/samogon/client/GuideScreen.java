@@ -239,6 +239,7 @@ public final class GuideScreen extends Screen {
         return switch (page) {
             case OVERVIEW -> drawOverview(g);
             case MASH -> drawMash(g);
+            case HEAT -> drawHeat(g);
             case RAW -> drawRaw(g);
             case STILL -> drawStill(g);
             case CLEAN -> drawClean(g);
@@ -448,6 +449,39 @@ public final class GuideScreen extends Screen {
             note(g, 3, x, noteY, w, "guide.samogon.page.mash.note", GREEN);
             return noteY + textHeight("guide.samogon.page.mash.note", w - 11);
         }
+        return y + tipH;
+    }
+
+    /**
+     * The heat chapter. Fire is no longer a lit block under a machine: one
+     * furnace feeds a network of pipes, a valve throttles the run and the
+     * temperature of the run is what decides the quality of the batch.
+     */
+    private int drawHeat(GuiGraphics g) {
+        int x = CONTENT_X;
+        int w = CONTENT_W;
+        drawItem(g, new ItemStack(ModBlocks.FIREBOX.get()), 188, 50, 34);
+        drawIcon(g, 4, 232, 64, 14);
+        drawItem(g, new ItemStack(ModBlocks.HEAT_PIPE.get()), 258, 58, 28);
+        drawIcon(g, 4, 296, 64, 14);
+        drawItem(g, new ItemStack(ModBlocks.HEAT_VALVE.get()), 318, 58, 28);
+        centered(g, Component.translatable("guide.samogon.page.heat.label.stove"), 205, 90, COPPER_DARK);
+        centered(g, Component.translatable("guide.samogon.page.heat.label.pipe"), 272, 90, COPPER_DARK);
+        centered(g, Component.translatable("guide.samogon.page.heat.label.valve"), 332, 90, COPPER_DARK);
+
+        badge(g, x, 100, 122, 27, 5, "guide.samogon.page.heat.badge1", "guide.samogon.page.heat.badge1.sub");
+        badge(g, 310, 100, 128, 27, 3, "guide.samogon.page.heat.badge2", "guide.samogon.page.heat.badge2.sub");
+
+        int y = 132;
+        y += step(g, x, y, w, 2, "guide.samogon.page.heat.step1", INK) + 5;
+        y += step(g, x, y, w, 9, "guide.samogon.page.heat.step2", INK) + 5;
+        y += step(g, x, y, w, 6, "guide.samogon.page.heat.step3", INK) + 5;
+        y += step(g, x, y, w, 8, "guide.samogon.page.heat.step4", INK) + 5;
+
+        int tipH = 7 + textHeight("guide.samogon.page.heat.tip", w - 25);
+        panel(g, x, y, w, tipH);
+        drawIcon(g, 7, x + 5, y + 5, 10);
+        text(g, "guide.samogon.page.heat.tip", x + 20, y + 4, w - 25, RED);
         return y + tipH;
     }
 
@@ -823,6 +857,7 @@ public final class GuideScreen extends Screen {
         return switch (page) {
             case OVERVIEW -> new ItemStack(ModItems.GUIDE.get());
             case MASH -> new ItemStack(ModBlocks.MASH_TUN.get());
+            case HEAT -> new ItemStack(ModBlocks.FIREBOX.get());
             case RAW -> new ItemStack(ModItems.MALT.get());
             case STILL -> new ItemStack(ModBlocks.DISTILLER.get());
             case CLEAN -> new ItemStack(ModBlocks.REFLUX_COLUMN.get());
@@ -972,6 +1007,7 @@ public final class GuideScreen extends Screen {
     private enum Page {
         OVERVIEW("guide.samogon.toc.overview", "guide.samogon.page.overview.title", "guide.samogon.page.overview.tag"),
         MASH("guide.samogon.toc.mash", "guide.samogon.page.mash.title", "guide.samogon.page.mash.tag"),
+        HEAT("guide.samogon.toc.heat", "guide.samogon.page.heat.title", "guide.samogon.page.heat.tag"),
         RAW("guide.samogon.toc.raw", "guide.samogon.page.raw.title", "guide.samogon.page.raw.tag"),
         STILL("guide.samogon.toc.still", "guide.samogon.page.still.title", "guide.samogon.page.still.tag"),
         CLEAN("guide.samogon.toc.clean", "guide.samogon.page.clean.title", "guide.samogon.page.clean.tag"),

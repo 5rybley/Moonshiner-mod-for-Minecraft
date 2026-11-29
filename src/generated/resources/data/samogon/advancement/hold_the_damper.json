@@ -1,0 +1,33 @@
+{
+  "parent": "samogon:plumb_the_heat",
+  "criteria": {
+    "got_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "samogon:heat_valve"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancement.samogon.hold_the_damper.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "samogon:heat_valve"
+    },
+    "title": {
+      "translate": "advancement.samogon.hold_the_damper.title"
+    }
+  },
+  "requirements": [
+    [
+      "got_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

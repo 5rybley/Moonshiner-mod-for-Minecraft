@@ -1,0 +1,33 @@
+{
+  "parent": "samogon:plumb_the_heat",
+  "criteria": {
+    "got_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "samogon:bellows"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancement.samogon.fan_the_flame.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "samogon:bellows"
+    },
+    "title": {
+      "translate": "advancement.samogon.fan_the_flame.title"
+    }
+  },
+  "requirements": [
+    [
+      "got_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -41,6 +41,7 @@ import ru.samogon.process.Brewing;
 import ru.samogon.process.Environment;
 import ru.samogon.process.GrapeVariety;
 import ru.samogon.process.Heat;
+import ru.samogon.process.HeatWatch;
 import ru.samogon.process.MachineData;
 import ru.samogon.process.Quality;
 import ru.samogon.process.Simulation;
@@ -202,6 +203,8 @@ public final class ProcessBlockEntity extends BlockEntity {
     private boolean sieve;
     private boolean announcedDone;
     private Batch batch;
+    /** Follows the fire under the mash tun so a scorched mash costs quality. */
+    private final HeatWatch mashHeat = new HeatWatch();
     /** Spirit bottle loaded into the blending table for fortification. */
     private Batch fortifyBatch;
     /** Item of that spirit bottle, so it can be handed back if the block breaks. */
@@ -852,6 +855,7 @@ public final class ProcessBlockEntity extends BlockEntity {
                 duration = ticks(MASH_TICKS);
                 settle = 0;
                 active = false;
+                mashHeat.reset();
                 return true;
             }
             case FERMENTATION -> {
@@ -1311,19 +1315,48 @@ public final class ProcessBlockEntity extends BlockEntity {
 
     private void tickMashing() {
         if (stage != 3) return;
-        if (!Heat.working(Environment.machineHeat(level, worldPosition))) {
+        double heat = Environment.machineHeat(level, worldPosition);
+        if (!Heat.working(heat)) {
             active = false;
             return;
         }
         active = true;
+        mashHeat.sample(heat);
+        if (Heat.scorching(heat) && level.random.nextInt(12) == 0) {
+            burst(ParticleTypes.ASH, 2, 0.25, 0.01);
+            if (level.random.nextInt(5) == 0) {
+                level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH,
+                        SoundSource.BLOCKS, 0.25f, 0.6f);
+            }
+        }
         progress++;
         if (progress >= duration) {
             progress = duration;
             stage = 4;
             active = false;
+            applyMashHeat();
             setChanged();
             level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.2f);
         }
+    }
+
+    /**
+     * The mash is off the fire: the time spent in the careful window or above
+     * the scorch line now decides a small part of the wort's quality.
+     */
+    private void applyMashHeat() {
+        if (batch == null || mashHeat.empty()) {
+            mashHeat.reset();
+            return;
+        }
+        int score = mashHeat.score();
+        batch = batch.withQualityDelta(score);
+        if (score < 0) {
+            burst(ParticleTypes.ASH, 10, 0.3, 0.02);
+            level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH,
+                    SoundSource.BLOCKS, 0.6f, 0.7f);
+        }
+        mashHeat.reset();
     }
 
     private void tickFermentation() {
@@ -1927,6 +1960,7 @@ public final class ProcessBlockEntity extends BlockEntity {
                 progress = 0;
                 duration = ticks(MASH_TICKS);
                 settle = 0;
+                mashHeat.reset();
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.SUCCESS;
@@ -2690,6 +2724,7 @@ public final class ProcessBlockEntity extends BlockEntity {
         tag.putString("BlendComposition", blendComposition);
         tag.putString("FermentAdditive", fermentAdditive);
         tag.putString("Receiver", receiver.id());
+        tag.putIntArray("MashHeat", mashHeat.save());
         tag.putBoolean("Fractional", fractional);
         tag.putInt("ColumnRunsTarget", columnRunsTarget);
         tag.putInt("ColumnRunsLeft", columnRunsLeft);
@@ -2731,6 +2766,10 @@ public final class ProcessBlockEntity extends BlockEntity {
         fermentAdditive = tag.contains("FermentAdditive")
                 ? tag.getString("FermentAdditive") : Brewing.NO_ADDITIVE;
         fractional = !tag.contains("Fractional") || tag.getBoolean("Fractional");
+        int[] mash = tag.getIntArray("MashHeat");
+        if (mash.length == 3) {
+            mashHeat.load(mash[0], mash[1], mash[2]);
+        }
         columnRunsTarget = tag.contains("ColumnRunsTarget") ? tag.getInt("ColumnRunsTarget") : 1;
         columnRunsLeft = tag.getInt("ColumnRunsLeft");
         skinContact = tag.getBoolean("PressSkinContact");

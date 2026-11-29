@@ -30,6 +30,7 @@ import ru.samogon.config.SamogonConfig;
 import ru.samogon.network.BanyaSteamPayload;
 import ru.samogon.network.ModNetwork;
 import ru.samogon.process.Environment;
+import ru.samogon.process.Heat;
 import ru.samogon.registry.ModBlocks;
 import ru.samogon.registry.ModEffects;
 
@@ -270,22 +271,34 @@ public final class BanyaStoveBlockEntity extends BlockEntity {
             fuelFraction = 0.0;
         }
         boolean wantsHeat = power > 0 && room.valid() && temperature < target - 0.05;
-        if (burnTime <= 0 && wantsHeat) {
+        // A stove plumbed into the heat network is fed by the pipes instead of
+        // its own fuel: the firebox does the burning, the stones just take the
+        // warmth. Without a pipe beside it the stove keeps its own fire.
+        double pipeHeat = Environment.pipeHeatAround(server, worldPosition);
+        boolean plumbed = Heat.working(pipeHeat);
+        if (burnTime <= 0 && wantsHeat && !plumbed) {
             ignite();
         }
 
-        if (burnTime > 0) {
+        if (burnTime > 0 || plumbed) {
             // The lever is a thermostat and a damper at once: a full blast
             // below the target, and a banked, smouldering fire that still eats
             // a little coal once the stones are at temperature.
             double powerFactor = power / (double) MAX_POWER;
+            // Pipes bring their own draught: the hotter the run, the harder it
+            // heats, up to a full fire.
+            double draught = plumbed ? Math.max(powerFactor, Math.min(1.0, pipeHeat)) : powerFactor;
             if (temperature < target - 0.05) {
-                burnFuel(4.0 * powerFactor);
+                if (!plumbed) {
+                    burnFuel(4.0 * powerFactor);
+                }
                 double perTick = HEAT_RATE / Math.sqrt(Math.max(8.0, room.volume()))
-                        * powerFactor / 20.0;
+                        * draught / 20.0;
                 temperature = Math.min(target, temperature + perTick);
             } else {
-                burnFuel(0.25 + 0.75 * powerFactor);
+                if (!plumbed) {
+                    burnFuel(0.25 + 0.75 * powerFactor);
+                }
                 if (temperature > target + 0.05) {
                     // The lever was pulled down: bleed the excess heat down to
                     // the new setting instead of holding the old one forever.

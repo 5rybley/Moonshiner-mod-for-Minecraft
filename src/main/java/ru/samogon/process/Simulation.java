@@ -75,6 +75,16 @@ public final class Simulation {
                     rectified, oak, cut, columnRuns);
         }
 
+        /**
+         * Shifts the quality by a heat score: the reward for a run kept in the
+         * careful window and the penalty for one left at full flame. The result
+         * is clamped like any other quality value.
+         */
+        public Batch withQualityDelta(int delta) {
+            return new Batch(volume, abv, quality + delta, impurities, passes, filtered, origin, age, composition,
+                    rectified, oak, cut, columnRuns);
+        }
+
         /** Marks the batch as column-rectified (neutral spirit). */
         public Batch asRectified() {
             return new Batch(volume, abv, quality, impurities, passes, filtered, origin, age, composition,

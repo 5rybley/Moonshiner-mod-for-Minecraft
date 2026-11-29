@@ -1,0 +1,33 @@
+{
+  "parent": "samogon:first_firebox",
+  "criteria": {
+    "got_item": {
+      "conditions": {
+        "items": [
+          {
+            "items": "samogon:heat_pipe"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancement.samogon.plumb_the_heat.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "samogon:heat_pipe"
+    },
+    "title": {
+      "translate": "advancement.samogon.plumb_the_heat.title"
+    }
+  },
+  "requirements": [
+    [
+      "got_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

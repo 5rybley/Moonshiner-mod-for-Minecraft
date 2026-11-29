@@ -270,12 +270,14 @@ public final class SamogonGameTests {
         helper.assertTrue(box.formed(), "the 2x2x2 shell must form the large furnace");
 
         BlockPos pipe = new BlockPos(3, 1, 1);
+        BlockPos tun = new BlockPos(4, 1, 1);
         helper.setBlock(pipe, ModBlocks.HEAT_PIPE.get().defaultBlockState());
+        helper.setBlock(tun, ModBlocks.MASH_TUN.get().defaultBlockState());
         runFirebox(helper, firebox, 160);
 
         helper.assertTrue(box.heat() > 0.75,
                 "the large furnace must run hotter than the small one, got " + box.heat());
-        double heat = Environment.machineHeat(helper.getLevel(), helper.absolutePos(pipe));
+        double heat = Environment.machineHeat(helper.getLevel(), helper.absolutePos(tun));
         helper.assertTrue(heat > 0.30, "a pipe touching the shell must carry heat, got " + heat);
         helper.succeed();
     }
