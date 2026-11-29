@@ -4,20 +4,19 @@
 	"parent": "minecraft:block/block",
 	"ambientocclusion": false,
 	"textures": {
-		"copper": "samogon:block/materials/copper",
-		"copper_dark": "samogon:block/materials/copper_dark",
-		"particle": "samogon:block/materials/copper"
+		"copper_pipe": "samogon:block/materials/copper_pipe",
+		"particle": "samogon:block/materials/copper_pipe"
 	},
 	"elements": [
 		{
 			"from": [4, 4, 4], "to": [12, 12, 12],
 			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#copper"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#copper"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#copper"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#copper"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#copper"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#copper"}
+				"north": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"}
 			}
 		}
 	],

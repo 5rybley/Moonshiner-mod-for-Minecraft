@@ -44,6 +44,11 @@ public final class GenerateMaterials {
         // Metals. The four copper tones and the brass are one family, so they
         // are drawn with the same hand: brushed streaks, a couple of scuffs and
         // one bright glint where the light catches the plate.
+        // Heat pipe copper: a rolled sheet bent into a tube, so it is shaded
+        // across the tile like a cylinder and broken up by vertical streaks.
+        pipe("copper_pipe", 0);
+        pipe("copper_pipe_dark", -2);
+
         metal("copper", 0xB96B39, 0xC97B45, 0xA95E30, 0x96522A, 0xE3A873, 2);
         metal("copper_dark", 0x8C4C26, 0x9A5729, 0x7E4321, 0x6D391B, 0xC08450, 1);
         metal("copper_light", 0xCE7F4A, 0xDD9059, 0xBE713F, 0xAC6335, 0xF0BE8C, 2);
@@ -124,6 +129,74 @@ public final class GenerateMaterials {
             }
             x += dx;
         }
+    }
+
+    // === PIPE COPPER ===
+
+    /** Seven tones of heat-pipe copper, deepest first. */
+    private static final int[] PIPE_TONES = {
+            0x5A2A12, 0x6F3718, 0x83421D, 0x96501F, 0xA85E29, 0xBA6E35, 0xCC8346};
+
+    /**
+     * How bright each column of the tile is. The peak sits left of centre and
+     * both edges fall away, the right one further than the left, which is what
+     * a lit tube looks like. The model maps the whole tile onto each face, so
+     * the tube is shaded across its width without a single extra polygon.
+     */
+    private static final int[] PIPE_RAMP = {2, 2, 3, 3, 4, 4, 5, 4, 4, 4, 4, 3, 3, 3, 2, 2};
+
+    /**
+     * Rolled copper tubing: a cylinder ramp, vertical bands of the sheet, two
+     * glints on the lit side and pits in the shaded one. Used by the heat pipe
+     * only, so the flat plates of the stills keep their own tile.
+     */
+    private static void pipe(String name, int offset) throws Exception {
+        Random random = new Random(name.hashCode() * 53L + 7L);
+        BufferedImage image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
+        // Bands are three pixels wide, the way the sheet was rolled, and each
+        // band gets one shift of tone for its whole height.
+        int[] column = new int[SIZE];
+        for (int x = 0; x < SIZE; x += 3) {
+            int tone = PIPE_RAMP[x] + offset;
+            if (random.nextInt(4) == 0) {
+                tone += random.nextBoolean() ? 1 : -1;
+            }
+            for (int i = 0; i < 3 && x + i < SIZE; i++) {
+                column[x + i] = tone;
+            }
+        }
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                int roll = random.nextInt(100);
+                int tone = column[x] + (roll < 10 ? -1 : roll < 16 ? 1 : 0);
+                image.setRGB(x, y, pipeTone(tone));
+            }
+        }
+        // A couple of darker runs where the roll overlaps itself.
+        for (int i = 0; i < 3; i++) {
+            int x = 1 + random.nextInt(SIZE - 2);
+            int y0 = random.nextInt(SIZE);
+            int length = 5 + random.nextInt(6);
+            for (int step = 0; step < length; step++) {
+                image.setRGB(x, Math.floorMod(y0 + step, SIZE), pipeTone(column[x] - 1));
+            }
+        }
+        // Two glints on the lit side, two pits in the shaded one.
+        for (int i = 0; i < 2; i++) {
+            int x = 3 + random.nextInt(4);
+            int y = random.nextInt(SIZE);
+            image.setRGB(x, y, pipeTone(6));
+            image.setRGB(x, Math.floorMod(y + 1, SIZE), pipeTone(5));
+        }
+        for (int i = 0; i < 2; i++) {
+            image.setRGB(random.nextInt(SIZE), random.nextInt(SIZE), pipeTone(offset));
+        }
+        write(name, image);
+    }
+
+    private static int pipeTone(int tone) {
+        int index = Math.max(0, Math.min(PIPE_TONES.length - 1, tone));
+        return PIPE_TONES[index] | 0xFF000000;
     }
 
     // === METAL ===
