@@ -687,6 +687,7 @@
   "gui.samogon.valve.in": "In",
   "gui.samogon.valve.out": "Out",
   "gui.samogon.valve.target": "Target",
+  "gui.samogon.valve.hint": "Turn the wheel: drag it, or scroll over it",
   "gui.samogon.button.receiver": "Receiver ▸",
   "gui.samogon.button.receiver.tooltip": "Cycle the receiver: heads → hearts → tails",
   "gui.samogon.button.clear": "Empty pot",
