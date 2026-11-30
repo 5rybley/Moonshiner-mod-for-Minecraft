@@ -149,10 +149,15 @@ public final class HeatPipeBlockEntity extends BlockEntity {
         }
         if (heat != target) {
             heat += (target - heat) * EASE;
+            boolean snapped = false;
             if (Math.abs(heat - target) < 0.005) {
                 heat = target;
+                snapped = true;
             }
-            if (level != null && level.getGameTime() % 100 == 0) {
+            // The last, exact step must be written as well: the check above is
+            // false on the very next tick, so a snap that missed the %100 window
+            // would otherwise never reach the disk.
+            if (level != null && (snapped || level.getGameTime() % 100 == 0)) {
                 setChanged();
             }
         }

@@ -14,6 +14,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import ru.samogon.SamogonMod;
@@ -80,6 +81,25 @@ public final class IntoxicationEvents {
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             player.removeEffect(ModEffects.holder(ModEffects.FUSEL_BLINDNESS));
+        }
+    }
+
+    /**
+     * Keeps the fusel fog from being washed away. Forge does not consult a
+     * per-effect cure list - a bucket of milk simply calls
+     * {@code removeAllEffects} - so the removal itself is refused here. The
+     * dying case is let through on purpose: {@link #onLivingDeath} lifts the
+     * effect so a world with kept inventory cannot carry it into the next
+     * life.
+     */
+    @SubscribeEvent
+    public static void onEffectRemoved(MobEffectEvent.Remove event) {
+        if (!ModEffects.FUSEL_BLINDNESS.isPresent()
+                || event.getEffect() != ModEffects.FUSEL_BLINDNESS.get()) {
+            return;
+        }
+        if (!event.getEntity().isDeadOrDying()) {
+            event.setCanceled(true);
         }
     }
 

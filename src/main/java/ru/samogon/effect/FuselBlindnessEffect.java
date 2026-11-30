@@ -6,10 +6,6 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-
-import java.util.Collections;
-import java.util.List;
 
 /**
  * The fog left by a glass of heads or tails. It is not an ordinary potion:
@@ -20,6 +16,11 @@ import java.util.List;
  * <p>The blindness it drives is deliberately short and hidden; this effect is
  * the one badge the player sees, and removing it clears the blindness with it
  * once the refresh stops.</p>
+ *
+ * <p>Forge has no per-effect cure list: a bucket of milk simply strips every
+ * effect from the drinker. The refusal therefore lives in
+ * {@link IntoxicationEvents#onEffectRemoved}, which cancels the removal while
+ * the drinker is alive.</p>
  */
 public final class FuselBlindnessEffect extends MobEffect {
     /** How often the hidden vanilla blindness is refreshed, in ticks. */
@@ -29,17 +30,6 @@ public final class FuselBlindnessEffect extends MobEffect {
 
     public FuselBlindnessEffect() {
         super(MobEffectCategory.HARMFUL, 0x241B33);
-    }
-
-    /**
-     * No cure items at all, so cures such as a bucket of milk or a bottle of
-     * honey cannot wash the fog away. Forge consults this list when a
-     * {@code MobEffectInstance} is created.
-     */
-    @Override
-    public List<ItemStack> getCurativeItems() {
-        // Intentionally empty: this effect is only lifted by time or by death.
-        return Collections.emptyList();
     }
 
     @Override

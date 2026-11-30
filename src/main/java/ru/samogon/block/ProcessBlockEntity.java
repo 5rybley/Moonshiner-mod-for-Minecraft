@@ -2113,6 +2113,7 @@ public final class ProcessBlockEntity extends BlockEntity {
                 announcedDone = false;
                 receiver = Fraction.HEARTS;
                 still = new StillRun(wash, fractional);
+                setChanged();
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.SUCCESS;
@@ -2128,6 +2129,7 @@ public final class ProcessBlockEntity extends BlockEntity {
             if (portion == null) {
                 return InteractionResult.SUCCESS;
             }
+            setChanged();
             consume(player, stack, null);
             giveOrDrop(player, BatchData.create(cutItem(chosen), portion));
             level.playSound(null, worldPosition, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.6f, 1.0f);
@@ -2141,6 +2143,7 @@ public final class ProcessBlockEntity extends BlockEntity {
                 still = null;
                 stage = 0;
                 coolant = 0;
+                setChanged();
                 return InteractionResult.SUCCESS;
             }
             if (!still.fractional()) {
@@ -2635,6 +2638,9 @@ public final class ProcessBlockEntity extends BlockEntity {
         } else {
             batch = batch.withVolume(remaining);
         }
+        // Hand-bottling and the output slot both go through here; the machine
+        // state changed outside the once-a-second tick mark, so save it now.
+        setChanged();
         return portion;
     }
 
