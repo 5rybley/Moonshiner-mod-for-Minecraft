@@ -1,13 +1,13 @@
 package ru.samogon.block;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * The air volume a banya stove heats.
@@ -22,9 +22,15 @@ import java.util.Set;
  * <p>The volume is the number of air cells inside; the stove uses it as the
  * room's heat capacity, so a small washroom warms up quickly and a big steam
  * room takes its time.</p>
+ *
+ * <p>The cells themselves are kept, not just their bounding box: an L-shaped or
+ * double-pocket washroom has a box that reaches through its walls, and a player
+ * standing in the neighbouring closet must not be steamed, cured or counted as
+ * soaking just because the stove is nearby.</p>
  */
-public record BanyaRoom(boolean valid, int volume, BlockPos min, BlockPos max) {
-    public static final BanyaRoom NONE = new BanyaRoom(false, 0, BlockPos.ZERO, BlockPos.ZERO);
+public record BanyaRoom(boolean valid, int volume, BlockPos min, BlockPos max, LongSet cells) {
+    public static final BanyaRoom NONE =
+            new BanyaRoom(false, 0, BlockPos.ZERO, BlockPos.ZERO, new LongOpenHashSet());
     /** Largest room that is still treated as a banya, in air cells. */
     public static final int DEFAULT_LIMIT = 8192;
     /** No banya may reach further than this from its stove along any axis. */
@@ -32,10 +38,7 @@ public record BanyaRoom(boolean valid, int volume, BlockPos min, BlockPos max) {
 
     /** True when the block sits inside the enclosed air of the room. */
     public boolean contains(BlockPos pos) {
-        return valid
-                && pos.getX() >= min.getX() && pos.getX() <= max.getX()
-                && pos.getY() >= min.getY() && pos.getY() <= max.getY()
-                && pos.getZ() >= min.getZ() && pos.getZ() <= max.getZ();
+        return valid && cells.contains(pos.asLong());
     }
 
     /** Floods the air above the stove; {@link #NONE} when the box is open or too big. */
@@ -44,9 +47,9 @@ public record BanyaRoom(boolean valid, int volume, BlockPos min, BlockPos max) {
         if (!isAir(level, seed)) {
             return NONE;
         }
-        Set<BlockPos> seen = new HashSet<>();
+        LongSet seen = new LongOpenHashSet();
         Deque<BlockPos> queue = new ArrayDeque<>();
-        seen.add(seed);
+        seen.add(seed.asLong());
         queue.add(seed);
 
         int minX = seed.getX();
@@ -71,10 +74,10 @@ public record BanyaRoom(boolean valid, int volume, BlockPos min, BlockPos max) {
                         || next.getY() >= level.getMaxBuildHeight() || !level.isLoaded(next)) {
                     return NONE;
                 }
-                if (seen.contains(next) || !isAir(level, next)) {
+                if (seen.contains(next.asLong()) || !isAir(level, next)) {
                     continue;
                 }
-                seen.add(next);
+                seen.add(next.asLong());
                 if (seen.size() > limit) {
                     return NONE;
                 }
@@ -86,7 +89,7 @@ public record BanyaRoom(boolean valid, int volume, BlockPos min, BlockPos max) {
             return NONE;
         }
         return new BanyaRoom(true, seen.size(), new BlockPos(minX, minY, minZ),
-                new BlockPos(maxX, maxY, maxZ));
+                new BlockPos(maxX, maxY, maxZ), seen);
     }
 
     private static boolean insideReach(BlockPos pos, BlockPos stove) {

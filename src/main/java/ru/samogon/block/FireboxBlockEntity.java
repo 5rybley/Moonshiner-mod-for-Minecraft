@@ -171,6 +171,57 @@ public final class FireboxBlockEntity extends BlockEntity {
     }
 
     /**
+     * Takes over the fire of a block that just stopped being the master.
+     *
+     * <p>The master of a formed cube is chosen by geometry, not by who was
+     * placed first, so putting up the last wall can move the fire to another
+     * block. Fuel, the burn in progress, the damper the player set and the heat
+     * itself all live in the master's block entity; without this the furnace
+     * would simply go out the moment it is assembled, with its coal left in a
+     * block that no longer ticks.</p>
+     */
+    public void absorb(FireboxBlockEntity other) {
+        if (other == this) {
+            return;
+        }
+        for (int slot = 0; slot < SLOT_COUNT; slot++) {
+            ItemStack moving = other.inventory.getItem(slot);
+            if (moving.isEmpty()) {
+                continue;
+            }
+            ItemStack here = inventory.getItem(slot);
+            if (here.isEmpty()) {
+                inventory.setItem(slot, moving);
+                other.inventory.setItem(slot, ItemStack.EMPTY);
+                continue;
+            }
+            if (ItemStack.isSameItemSameComponents(here, moving)) {
+                int limit = Math.min(here.getMaxStackSize(), moving.getMaxStackSize());
+                int room = limit - here.getCount();
+                int moved = Math.min(room, moving.getCount());
+                if (moved > 0) {
+                    here.grow(moved);
+                    moving.shrink(moved);
+                    inventory.setChanged();
+                }
+            }
+        }
+        burnTime += other.burnTime;
+        burnTotal = Math.max(burnTotal, other.burnTotal);
+        fuelFraction = Math.max(fuelFraction, other.fuelFraction);
+        heat = Math.max(heat, other.heat);
+        boostTicks = Math.max(boostTicks, other.boostTicks);
+        damper = other.damper;
+        other.burnTime = 0;
+        other.burnTotal = 0;
+        other.fuelFraction = 0.0;
+        other.heat = 0.0;
+        other.boostTicks = 0;
+        other.setChanged();
+        setChanged();
+    }
+
+    /**
      * Opens the furnace panel. The menu type is an {@code IMenuTypeExtension}
      * whose client factory reads the position first, so the opening data must
      * always be written; a menu opened without it leaves the client reading an
@@ -308,6 +359,7 @@ public final class FireboxBlockEntity extends BlockEntity {
         if (heat < 0.001) heat = 0.0;
 
         boolean nowLit = burnTime > 0;
+        boolean litChanged = false;
         if (server.getBlockState(worldPosition).hasProperty(FireboxBlock.LIT)) {
             // The whole 2x2x2 shell glows once the fire is lit, so the furnace
             // reads as one block and not as a lit corner.
@@ -315,12 +367,15 @@ public final class FireboxBlockEntity extends BlockEntity {
                 BlockState at = server.getBlockState(body);
                 if (at.is(ModBlocks.FIREBOX.get()) && at.getValue(FireboxBlock.LIT) != nowLit) {
                     server.setBlock(body, at.setValue(FireboxBlock.LIT, nowLit), Block.UPDATE_CLIENTS);
+                    litChanged = true;
                 }
             }
         }
         // The heat changes every tick, so mark the chunk occasionally or the
-        // fire is forgotten when the chunk unloads.
-        if (server.getGameTime() % 100 == 0) {
+        // fire is forgotten when the chunk unloads. The moment the fire dies out
+        // is marked at once: a crash in the following five seconds must not
+        // resurrect a fire that had already burnt its last coal.
+        if (litChanged || server.getGameTime() % 100 == 0) {
             setChanged();
         }
 

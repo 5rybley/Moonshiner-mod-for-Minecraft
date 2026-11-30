@@ -234,7 +234,17 @@ public final class FireboxBlock extends Block implements EntityBlock {
         BlockState next = state.setValue(FORMED, formed).setValue(MASTER, isMaster)
                 .setValue(PART, part).setValue(FACING, facing);
         if (next != state) {
+            boolean wasMaster = state.hasProperty(MASTER) && state.getValue(MASTER);
             level.setBlock(pos, next, Block.UPDATE_CLIENTS);
+            // The fire lives in the master's block entity. When the cube forms
+            // and the geometry picks somebody else, hand the fuel and the burn
+            // over instead of letting the furnace die on assembly.
+            if (wasMaster && !isMaster
+                    && level.getBlockEntity(pos) instanceof FireboxBlockEntity oldFire
+                    && level.getBlockEntity(master) instanceof FireboxBlockEntity heir
+                    && heir != oldFire) {
+                heir.absorb(oldFire);
+            }
         }
     }
 

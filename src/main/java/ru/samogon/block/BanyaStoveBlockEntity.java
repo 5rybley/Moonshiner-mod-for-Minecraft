@@ -5,6 +5,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -302,14 +303,17 @@ public final class BanyaStoveBlockEntity extends BlockEntity {
 
         boolean nowLit = burnTime > 0;
         BlockState state = getBlockState();
+        boolean litChanged = false;
         if (state.hasProperty(BanyaStoveBlock.LIT) && state.getValue(BanyaStoveBlock.LIT) != nowLit) {
             server.setBlock(worldPosition, state.setValue(BanyaStoveBlock.LIT, nowLit), Block.UPDATE_CLIENTS);
+            litChanged = true;
         }
 
         // The stones and the fire change every tick, so nothing here marks the
         // chunk dirty on its own. Without an occasional mark the heat and the
-        // remaining burn would be forgotten when the chunk unloads.
-        if (server.getGameTime() % 100 == 0) {
+        // remaining burn would be forgotten when the chunk unloads; the moment
+        // the fire dies out is marked at once so a crash cannot bring it back.
+        if (litChanged || server.getGameTime() % 100 == 0) {
             setChanged();
         }
 
@@ -468,14 +472,17 @@ public final class BanyaStoveBlockEntity extends BlockEntity {
             if (present.contains(entry.getKey())) {
                 continue;
             }
+            ServerPlayer player = server.getServer().getPlayerList().getPlayer(entry.getKey());
+            if (player == null) {
+                // Logged off mid-soak: keep the progress until they come back, so
+                // a relog does not quietly throw the reward away.
+                continue;
+            }
             entries.remove();
             if (entry.getValue() < required) {
                 continue;
             }
-            ServerPlayer player = server.getServer().getPlayerList().getPlayer(entry.getKey());
-            if (player != null) {
-                applyAfterBanya(player);
-            }
+            applyAfterBanya(player);
         }
     }
 
@@ -527,6 +534,15 @@ public final class BanyaStoveBlockEntity extends BlockEntity {
         tag.putInt("Power", power);
         tag.putDouble("Temperature", temperature);
         tag.putDouble("FuelFraction", fuelFraction);
+        ListTag soak = new ListTag();
+        for (Map.Entry<UUID, Integer> entry : soakTicks.entrySet()) {
+            CompoundTag one = new CompoundTag();
+            one.putLongArray("Id", new long[]{
+                    entry.getKey().getMostSignificantBits(), entry.getKey().getLeastSignificantBits()});
+            one.putInt("Ticks", entry.getValue());
+            soak.add(one);
+        }
+        tag.put("Soak", soak);
     }
 
     @Override
@@ -545,5 +561,14 @@ public final class BanyaStoveBlockEntity extends BlockEntity {
         temperature = Math.max(0.0, Math.min(MAX_TEMPERATURE,
                 tag.contains("Temperature") ? tag.getDouble("Temperature") : 20.0));
         fuelFraction = Math.max(0.0, Math.min(4.0, tag.getDouble("FuelFraction")));
+        soakTicks.clear();
+        ListTag soak = tag.getList("Soak", CompoundTag.TAG_COMPOUND);
+        for (int i = 0; i < soak.size(); i++) {
+            CompoundTag one = soak.getCompound(i);
+            long[] id = one.getLongArray("Id");
+            if (id.length == 2) {
+                soakTicks.put(new UUID(id[0], id[1]), Math.max(0, one.getInt("Ticks")));
+            }
+        }
     }
 }
