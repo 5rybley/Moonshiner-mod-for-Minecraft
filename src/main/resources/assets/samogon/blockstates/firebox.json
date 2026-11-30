@@ -1,20 +1,94 @@
 {
   "variants": {
-    "formed=false,facing=north": { "model": "samogon:block/firebox" },
-    "formed=false,facing=east": { "model": "samogon:block/firebox", "y": 90 },
-    "formed=false,facing=south": { "model": "samogon:block/firebox", "y": 180 },
-    "formed=false,facing=west": { "model": "samogon:block/firebox", "y": 270 },
-    "formed=true,part=base,facing=north": { "model": "samogon:block/firebox_shell" },
-    "formed=true,part=base,facing=east": { "model": "samogon:block/firebox_shell", "y": 90 },
-    "formed=true,part=base,facing=south": { "model": "samogon:block/firebox_shell", "y": 180 },
-    "formed=true,part=base,facing=west": { "model": "samogon:block/firebox_shell", "y": 270 },
-    "formed=true,part=hearth,facing=north": { "model": "samogon:block/firebox_formed" },
-    "formed=true,part=hearth,facing=east": { "model": "samogon:block/firebox_formed", "y": 90 },
-    "formed=true,part=hearth,facing=south": { "model": "samogon:block/firebox_formed", "y": 180 },
-    "formed=true,part=hearth,facing=west": { "model": "samogon:block/firebox_formed", "y": 270 },
-    "formed=true,part=hood_nw": { "model": "samogon:block/firebox_hood" },
-    "formed=true,part=hood_ne": { "model": "samogon:block/firebox_hood", "y": 90 },
-    "formed=true,part=hood_se": { "model": "samogon:block/firebox_hood", "y": 180 },
-    "formed=true,part=hood_sw": { "model": "samogon:block/firebox_hood", "y": 270 }
+    "formed=false,facing=north,lit=false": {
+      "model": "samogon:block/firebox"
+    },
+    "formed=true,part=hearth,facing=north,lit=false": {
+      "model": "samogon:block/firebox_formed"
+    },
+    "formed=false,facing=north,lit=true": {
+      "model": "samogon:block/firebox_lit"
+    },
+    "formed=true,part=hearth,facing=north,lit=true": {
+      "model": "samogon:block/firebox_formed_lit"
+    },
+    "formed=true,part=base,facing=north": {
+      "model": "samogon:block/firebox_shell"
+    },
+    "formed=false,facing=east,lit=false": {
+      "model": "samogon:block/firebox",
+      "y": 90
+    },
+    "formed=true,part=hearth,facing=east,lit=false": {
+      "model": "samogon:block/firebox_formed",
+      "y": 90
+    },
+    "formed=false,facing=east,lit=true": {
+      "model": "samogon:block/firebox_lit",
+      "y": 90
+    },
+    "formed=true,part=hearth,facing=east,lit=true": {
+      "model": "samogon:block/firebox_formed_lit",
+      "y": 90
+    },
+    "formed=true,part=base,facing=east": {
+      "model": "samogon:block/firebox_shell",
+      "y": 90
+    },
+    "formed=false,facing=south,lit=false": {
+      "model": "samogon:block/firebox",
+      "y": 180
+    },
+    "formed=true,part=hearth,facing=south,lit=false": {
+      "model": "samogon:block/firebox_formed",
+      "y": 180
+    },
+    "formed=false,facing=south,lit=true": {
+      "model": "samogon:block/firebox_lit",
+      "y": 180
+    },
+    "formed=true,part=hearth,facing=south,lit=true": {
+      "model": "samogon:block/firebox_formed_lit",
+      "y": 180
+    },
+    "formed=true,part=base,facing=south": {
+      "model": "samogon:block/firebox_shell",
+      "y": 180
+    },
+    "formed=false,facing=west,lit=false": {
+      "model": "samogon:block/firebox",
+      "y": 270
+    },
+    "formed=true,part=hearth,facing=west,lit=false": {
+      "model": "samogon:block/firebox_formed",
+      "y": 270
+    },
+    "formed=false,facing=west,lit=true": {
+      "model": "samogon:block/firebox_lit",
+      "y": 270
+    },
+    "formed=true,part=hearth,facing=west,lit=true": {
+      "model": "samogon:block/firebox_formed_lit",
+      "y": 270
+    },
+    "formed=true,part=base,facing=west": {
+      "model": "samogon:block/firebox_shell",
+      "y": 270
+    },
+    "formed=true,part=hood_nw": {
+      "model": "samogon:block/firebox_hood"
+    },
+    "formed=true,part=hood_ne": {
+      "model": "samogon:block/firebox_hood",
+      "y": 90
+    },
+    "formed=true,part=hood_se": {
+      "model": "samogon:block/firebox_hood",
+      "y": 180
+    },
+    "formed=true,part=hood_sw": {
+      "model": "samogon:block/firebox_hood",
+      "y": 270
+    }
   }
 }
