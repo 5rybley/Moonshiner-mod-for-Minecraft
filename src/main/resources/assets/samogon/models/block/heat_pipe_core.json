@@ -1,24 +1,520 @@
 {
-	"format_version": "26.3",
-	"credit": "Original voxel geometry and pixel textures for Moonshiner; heat pipe core by Moonshiner",
-	"parent": "minecraft:block/block",
-	"ambientocclusion": false,
-	"textures": {
-		"copper_pipe": "samogon:block/materials/copper_pipe",
-		"particle": "samogon:block/materials/copper_pipe"
-	},
-	"elements": [
-		{
-			"from": [4, 4, 4], "to": [12, 12, 12],
-			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"}
-			}
-		}
-	],
-	"gui_light": "front"
+  "credit": "Original geometry and pixels for Moonshiner / 5_Rybley, second thermal revision by Kin",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "copper": "samogon:block/materials/thermal_v2/copper",
+    "particle": "samogon:block/materials/thermal_v2/copper"
+  },
+  "elements": [
+    {
+      "name": "Средняя полоса литья",
+      "from": [
+        5,
+        5.75,
+        5
+      ],
+      "to": [
+        11,
+        10.25,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5.75,
+            11,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            5,
+            5.75,
+            11,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5,
+            5.75,
+            11,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            5,
+            5.75,
+            11,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "Срез углов / середина",
+      "from": [
+        5.75,
+        5,
+        5
+      ],
+      "to": [
+        10.25,
+        5.75,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            5,
+            5,
+            11,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            5,
+            5,
+            11,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            11
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            11
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "Срез углов / бок",
+      "from": [
+        5,
+        5,
+        5.75
+      ],
+      "to": [
+        5.75,
+        5.75,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            5.75,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5,
+            5,
+            5.75,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5,
+            5.75,
+            5.75,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5,
+            5.75,
+            5.75,
+            10.25
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "Срез углов / бок",
+      "from": [
+        10.25,
+        5,
+        5.75
+      ],
+      "to": [
+        11.0,
+        5.75,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10.25,
+            5,
+            11.0,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            10.25,
+            5,
+            11.0,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            10.25,
+            5.75,
+            11.0,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            10.25,
+            5.75,
+            11.0,
+            10.25
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "Срез углов / середина",
+      "from": [
+        5.75,
+        10.25,
+        5
+      ],
+      "to": [
+        10.25,
+        11,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            5,
+            10.25,
+            11,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            5,
+            10.25,
+            11,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            11
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            11
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "Срез углов / бок",
+      "from": [
+        5,
+        10.25,
+        5.75
+      ],
+      "to": [
+        5.75,
+        11,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            10.25,
+            5.75,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5,
+            10.25,
+            5.75,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5,
+            5.75,
+            5.75,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5,
+            5.75,
+            5.75,
+            10.25
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "Срез углов / бок",
+      "from": [
+        10.25,
+        10.25,
+        5.75
+      ],
+      "to": [
+        11.0,
+        11,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10.25,
+            10.25,
+            11.0,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            10.25,
+            10.25,
+            11.0,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11.0
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            10.25,
+            5.75,
+            11.0,
+            10.25
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            10.25,
+            5.75,
+            11.0,
+            10.25
+          ],
+          "texture": "#copper"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        -135,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    }
+  }
 }

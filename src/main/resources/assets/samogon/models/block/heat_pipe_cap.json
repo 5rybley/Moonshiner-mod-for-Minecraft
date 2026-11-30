@@ -1,36 +1,316 @@
 {
-	"format_version": "26.3",
-	"credit": "Original voxel geometry and pixel textures for Moonshiner; heat pipe end cap by Moonshiner",
-	"parent": "minecraft:block/block",
-	"ambientocclusion": false,
-	"textures": {
-		"copper_pipe": "samogon:block/materials/copper_pipe",
-		"copper_pipe_dark": "samogon:block/materials/copper_pipe_dark",
-		"particle": "samogon:block/materials/copper_pipe"
-	},
-	"elements": [
-		{
-			"from": [2, 2, 0], "to": [14, 14, 3],
-			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe_dark"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe_dark"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe_dark"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe_dark"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe_dark"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe_dark"}
-			}
-		},
-		{
-			"from": [3, 3, 3], "to": [13, 13, 4],
-			"faces": {
-				"north": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#copper_pipe"}
-			}
-		}
-	],
-	"gui_light": "front"
+  "credit": "Original geometry and pixels for Moonshiner / 5_Rybley, second thermal revision by Kin",
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "brass": "samogon:block/materials/thermal_v2/brass",
+    "copper": "samogon:block/materials/thermal_v2/copper",
+    "copper_dark": "samogon:block/materials/thermal_v2/copper_dark",
+    "iron": "samogon:block/materials/thermal_v2/iron",
+    "particle": "samogon:block/materials/thermal_v2/copper"
+  },
+  "elements": [
+    {
+      "name": "Торцевая крышка",
+      "from": [
+        5.1,
+        5.1,
+        4.6
+      ],
+      "to": [
+        10.9,
+        10.9,
+        5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.1,
+            5.1,
+            10.9,
+            10.9
+          ],
+          "texture": "#copper_dark"
+        },
+        "east": {
+          "uv": [
+            4.6,
+            5.1,
+            5.0,
+            10.9
+          ],
+          "texture": "#copper_dark"
+        },
+        "south": {
+          "uv": [
+            5.1,
+            5.1,
+            10.9,
+            10.9
+          ],
+          "texture": "#copper_dark"
+        },
+        "west": {
+          "uv": [
+            4.6,
+            5.1,
+            5.0,
+            10.9
+          ],
+          "texture": "#copper_dark"
+        },
+        "up": {
+          "uv": [
+            5.1,
+            4.6,
+            10.9,
+            5.0
+          ],
+          "texture": "#copper_dark"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#copper_dark"
+        }
+      }
+    },
+    {
+      "name": "Вдавленный центр",
+      "from": [
+        5.7,
+        5.7,
+        4.35
+      ],
+      "to": [
+        10.3,
+        10.3,
+        4.6
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5.7,
+            5.7,
+            10.3,
+            10.3
+          ],
+          "texture": "#copper"
+        },
+        "east": {
+          "uv": [
+            4.35,
+            5.7,
+            4.6,
+            10.3
+          ],
+          "texture": "#copper"
+        },
+        "south": {
+          "uv": [
+            5.7,
+            5.7,
+            10.3,
+            10.3
+          ],
+          "texture": "#copper"
+        },
+        "west": {
+          "uv": [
+            4.35,
+            5.7,
+            4.6,
+            10.3
+          ],
+          "texture": "#copper"
+        },
+        "up": {
+          "uv": [
+            5.7,
+            4.35,
+            10.3,
+            4.6
+          ],
+          "texture": "#copper"
+        },
+        "down": {
+          "uv": [
+            5.7,
+            4.35,
+            10.3,
+            4.6
+          ],
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "name": "Пробка обслуживания",
+      "from": [
+        6.9,
+        6.9,
+        4.0
+      ],
+      "to": [
+        9.1,
+        9.1,
+        4.35
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.9,
+            6.9,
+            9.1,
+            9.1
+          ],
+          "texture": "#brass"
+        },
+        "east": {
+          "uv": [
+            4.0,
+            6.9,
+            4.35,
+            9.1
+          ],
+          "texture": "#brass"
+        },
+        "south": {
+          "uv": [
+            6.9,
+            6.9,
+            9.1,
+            9.1
+          ],
+          "texture": "#brass"
+        },
+        "west": {
+          "uv": [
+            4.0,
+            6.9,
+            4.35,
+            9.1
+          ],
+          "texture": "#brass"
+        },
+        "up": {
+          "uv": [
+            6.9,
+            4.0,
+            9.1,
+            4.35
+          ],
+          "texture": "#brass"
+        },
+        "down": {
+          "uv": [
+            6.9,
+            4.0,
+            9.1,
+            4.35
+          ],
+          "texture": "#brass"
+        }
+      }
+    },
+    {
+      "name": "Шлиц пробки",
+      "from": [
+        7.8,
+        7.15,
+        3.97
+      ],
+      "to": [
+        8.2,
+        8.85,
+        4.02
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            7.8,
+            7.15,
+            8.2,
+            8.85
+          ],
+          "texture": "#iron"
+        },
+        "east": {
+          "uv": [
+            3.97,
+            7.15,
+            4.02,
+            8.85
+          ],
+          "texture": "#iron"
+        },
+        "south": {
+          "uv": [
+            7.8,
+            7.15,
+            8.2,
+            8.85
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            3.97,
+            7.15,
+            4.02,
+            8.85
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            7.8,
+            3.97,
+            8.2,
+            4.02
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            7.8,
+            3.97,
+            8.2,
+            4.02
+          ],
+          "texture": "#iron"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        -135,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.35,
+        0.35,
+        0.35
+      ]
+    }
+  }
 }
